@@ -1,0 +1,39 @@
+{
+ "skill": "ac03dee0.c9dbe449",
+ "harness": "1.1",
+ "name": "Gastos del mes",
+ "prompt": "Widget de gastos del mes para tamaño grande: gastado contra el presupuesto de Mi Tracker, por categoría variable, con el ritmo de hoy. Solo lectura, usando Google Sheets.",
+ "look": {
+  "level": 3,
+  "style": "Termometro",
+  "idea": "Cuánto llevo gastado y cuánto me queda",
+  "hero": "Gastado del mes",
+  "archetype": "level",
+  "palette": "negro, tinta blanca, acento durazno",
+  "type": "rounded"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Sheets",
+  "tools": [
+   "get_values"
+  ],
+  "reads": [
+   "get_values"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

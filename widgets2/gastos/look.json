@@ -1,0 +1,5 @@
+{"level":3,"use":"personal","core":"Gastado del mes contra el presupuesto, categorias variables con gastado/plan, ritmo de hoy, cuanto queda","asked":"redo widgets bold designed for large","theme":false,"build":"subs","things":["envelope budget","coin","receipt","piggy bank","thermometer","fuel gauge"],"ideas":[
+{"name":"Termometro","body":"Tall capsule gauge filling with spent, tick mark for today pace, big amount beside","holds":"fill=spent, tick=pace","detail":"","own":false,"ground":"#FFF7DC #16140A #FFC233 #3A2A00","type":"rounded","rows":"category rows with bars","fit":5,"calm":false},
+{"name":"Sobres","body":"Envelopes per category","holds":"","detail":"","own":false,"ground":"#FFF #111 #2F9E44 #222","type":"default","rows":"","fit":3,"calm":false},
+{"name":"Recibo","body":"Receipt strip with lines","holds":"","detail":"","own":false,"ground":"#FFF #111 #E8590C #222","type":"default","rows":"","fit":3,"calm":false},
+{"name":"Calma","body":"White card, ink, one accent bar","holds":"","detail":"","own":false,"ground":"#FFF #111 #3B4BDB #888","type":"default","rows":"","fit":4,"calm":true}]}

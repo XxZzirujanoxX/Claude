@@ -1,0 +1,26 @@
+{
+ "skill": "ac03dee0.1d8bb767",
+ "harness": "1.1",
+ "name": "Cuerpo hoy",
+ "prompt": "Widget de Cuerpo para tamaño grande: el ejercicio de hoy y la comida de hoy (desayuno, cena y colación), con la semana sugerida fija.",
+ "look": {
+  "level": 3,
+  "style": "Poster del dia",
+  "idea": "Qué entreno hoy y qué como",
+  "hero": "Hora de la sesión de hoy",
+  "archetype": "headline",
+  "palette": "rosa profundo, tinta blanca, acento durazno",
+  "type": "rounded"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}
