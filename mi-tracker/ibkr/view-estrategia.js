@@ -88,7 +88,7 @@ function planCard(p, ui) {
   const chosen = ui.isChosen(p.key);
   const choosing = ui.choosing?.key === p.key ? ui.choosing : null;
   const pct = x => `${Math.round(x * 100)}%`;
-  const parts = [`ETFs ${pct(p.shares.etf)}`, `acciones ${pct(p.shares.stock)}`, p.shares.complement > 0 && `complementos ${pct(p.shares.complement)}`].filter(Boolean);
+  const parts = [`ETFs ${pct(p.shares.etf)}`, `acciones ${pct(p.shares.stock)}`];
   return box(PLAN_NAMES[p.id], true,
     h('p', null, p.summary),
     field('Qué ganas y qué sacrificas', p.tradeoff),
@@ -165,7 +165,6 @@ function chosenBox(m, ui) {
 function build(el, ui) {
   const description = h('textarea', { id: 'description', rows: 3, maxlength: 500, placeholder: 'Opcional. Ej.: algo de energía nuclear, menos tecnología…', onInput: e => ui.session.setDescription(e.target.value) });
   const amount = h('input', { id: 'amount', type: 'number', min: '0', step: '0.01', inputmode: 'decimal', placeholder: 'Todo el efectivo', onInput: e => ui.onAmount(e.target.value) });
-  const cap = h('input', { id: 'cap', type: 'number', min: '0', max: '49', step: '1', inputmode: 'numeric' });
   const fee = h('input', { id: 'fee', type: 'number', min: '0', step: '0.01', inputmode: 'decimal', placeholder: 'Sin dato' });
   const fractions = h('input', { id: 'fractions', type: 'checkbox' });
   el.replaceChildren(
@@ -176,10 +175,10 @@ function build(el, ui) {
       h('button', { type: 'button', id: 'propose', onClick: () => ui.onPropose() }, 'Hazme una estrategia'),
       empty('Usa tu plan de Claude y puede tardar un par de minutos. Son propuestas, no garantías.'),
       h('p', { role: 'status', id: 'plan-status' }),
-      h('details', null, h('summary', null, 'Fracciones, complementos y comisión'),
-        h('form', { class: 'inline', onSubmit: e => { e.preventDefault(); ui.onSaveLimits(cap.value, fee.value, fractions.checked); } },
+      h('details', null, h('summary', null, 'Fracciones y comisión'),
+        h('form', { class: 'inline', onSubmit: e => { e.preventDefault(); ui.onSaveLimits(fee.value, fractions.checked); } },
           h('label', { class: 'chk', for: 'fractions' }, fractions, 'Comprar fracciones de acción'),
-          h('label', null, 'Complementos, máximo %', cap), h('label', null, 'Comisión por orden, USD', fee), h('button', { type: 'submit' }, 'Guardar')),
+          h('label', null, 'Comisión por orden, USD', fee), h('button', { type: 'submit' }, 'Guardar')),
         h('p', { role: 'status', id: 'limits-status' }))),
     h('div', { class: 'view full', id: 'strategy-body' }));
 }
@@ -195,7 +194,7 @@ export function renderEstrategia(el, m, ui) {
   find('plan-status').textContent = s.busy ? 'Claude está revisando tu cuenta, consultando IBKR y armando tres planes…'
     : !ui.canAsk ? 'Claude o IBKR no están disponibles en esta vista.'
       : s.failure ? claudeError(s.failure) : s.error ?? (m.cash?.mxn > 0 ? amount.error ?? '' : '');
-  for (const [id, value] of [['cap', String(Math.round(ui.settings.complementCap * 100))], ['fee', ui.settings.commissionUsd === null ? '' : String(ui.settings.commissionUsd)]]) {
+  for (const [id, value] of [['fee', ui.settings.commissionUsd === null ? '' : String(ui.settings.commissionUsd)]]) {
     const input = find(id);
     if (document.activeElement !== input) input.value = value;
   }

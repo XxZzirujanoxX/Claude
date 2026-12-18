@@ -161,8 +161,8 @@ async function choose(plan) {
   draw();
 }
 
-async function saveLimits(capText, feeText, fractions) {
-  const patch = { complementCap: capText.trim() === '' ? NaN : Number(capText) / 100, commissionUsd: feeText.trim() === '' ? null : Number(feeText), fractions };
+async function saveLimits(feeText, fractions) {
+  const patch = { commissionUsd: feeText.trim() === '' ? null : Number(feeText), fractions };
   const checked = validateSettings(patch, state.settings);
   state.limitsMessage = !checked.ok ? checked.errors[0] : await writeSettings(patch) ? 'Guardado.' : 'No pude guardar. Inténtalo de nuevo.';
   drawStrategy();
