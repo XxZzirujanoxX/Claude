@@ -1,0 +1,137 @@
+/* IBKR (antes la Cabina): todo va bajo #ibkr para no chocar con el resto */
+#ibkr{--up:#1E7A4D;--up-c:#3DD68C;--up-d:#2BAE6E;--up-s:#E8FFF3;--dn:#D93636;--dn-c:#FF4B4B;--dn-d:#D93636;--dn-s:#FFEDED;--warn:#8A6200;--warn-bg:#FFF7E0;--warn-c:#FFC233;--s0:#00C2B8;--s1:#FF7043;--s2:#3DD68C;--s3:#8B7CF6;--s4:#FFC233;--s5:#FF6FAE;--s6:#FF9600;--s7:#8A8A96;--radio:20px;font-variant-numeric:tabular-nums}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #ibkr{--up:#7BE8B3;--up-s:#173327;--dn:#FF9A9A;--dn-s:#3A1F22;--warn:#FFD670;--warn-bg:#3A3016}}
+:root[data-theme="dark"] #ibkr{--up:#7BE8B3;--up-s:#173327;--dn:#FF9A9A;--dn-s:#3A1F22;--warn:#FFD670;--warn-bg:#3A3016}
+#ibkr .ibkr-wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+#ibkr .ibkr-tabs{display:flex}
+#ibkr .ibkr-foot{padding-top:4px}
+#ibkr h1{font: 900 clamp(28px, 8vw, 34px)/1.05 var(--f); letter-spacing: -.01em;}
+#ibkr h2{font: 900 18px/1.2 var(--f); color: var(--ink);}
+#ibkr .label{font: 800 13px/1.35 var(--f); color: var(--muted);}
+#ibkr h3{font: 900 13px/1.2 var(--f); margin-top: 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em;}
+#ibkr .view{display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start;}
+#ibkr .view[hidden]{display: none;}
+#ibkr .box{min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; background: var(--surface); border: 2px solid var(--line); border-bottom-width: 5px; border-radius: var(--radio); padding: 14px 16px; overflow-wrap: anywhere;}
+#ibkr .full{grid-column: 1 / -1;}
+@media (max-width:640px){#ibkr .view{grid-template-columns:minmax(0,1fr)}}
+#ibkr .big{font: 900 clamp(36px, 11vw, 52px)/1 var(--f); letter-spacing: -.02em; color: var(--ct); font-variant-numeric: tabular-nums;}
+#ibkr .muted, #ibkr footer{color: var(--muted); font: 700 13px/1.4 var(--f);}
+#ibkr .up{color: var(--up);}
+#ibkr .dn{color: var(--dn);}
+#ibkr .warn{border: 2px solid var(--warn-c); border-bottom-width: 4px; background: var(--warn-bg); color: var(--ink); border-radius: 16px; padding: 10px 14px;}
+#ibkr #warnings{display: grid; gap: 8px;}
+#ibkr #warnings:empty{display: none;}
+#ibkr .alert{display: grid; gap: 6px; padding-top: 8px; border-top: 2px solid var(--soft);}
+#ibkr .actions{display: flex; gap: 6px; flex-wrap: wrap;}
+#ibkr .answer{white-space: pre-wrap;}
+#ibkr .row{padding-block: 2px;}
+#ibkr .row > span{min-width: 0;}
+#ibkr button{font: 900 14px var(--f); text-transform: uppercase; letter-spacing: .04em; color: var(--on); background: var(--c); border: 2px solid var(--c); border-bottom: 5px solid var(--cd); border-radius: 16px; min-height: 46px; padding: 0 18px; cursor: pointer;}
+#ibkr button:active:not(:disabled){transform: translateY(3px); border-bottom-width: 2px; margin-bottom: 3px;}
+#ibkr button.ghost{background: var(--surface); color: var(--ct); border-color: var(--line); border-bottom-color: var(--line); min-height: 40px; padding: 0 14px; font-size: 12px;}
+#ibkr .seg{display: flex; flex-wrap: wrap; gap: 6px;}
+#ibkr .seg button{background: var(--surface); color: var(--muted); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 12px; min-height: 40px; padding: 0 14px; font-size: 13px;}
+#ibkr .seg button[aria-pressed="true"]{background: var(--cs); border-color: var(--c); border-bottom-color: var(--cd); color: var(--ct);}
+#ibkr button:disabled{opacity: .5; cursor: default;}
+#ibkr :focus-visible{outline: 3px solid var(--c); outline-offset: 2px; border-radius: 6px;}
+#ibkr .chart{width: 100%; height: 150px; display: block;}
+#ibkr .chart path{fill: none; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke-linejoin: round;}
+#ibkr .chart .mine{stroke: var(--c); stroke-width: 4;}
+#ibkr .chart .spy{stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 6 5;}
+#ibkr .donut{width: 140px; height: 140px; border-radius: 50%; justify-self: center; -webkit-mask: radial-gradient(circle, transparent 44px, #000 45px); mask: radial-gradient(circle, transparent 44px, #000 45px);}
+#ibkr .dot{display: inline-block; width: 12px; height: 12px; border-radius: 4px; margin-right: 8px;}
+#ibkr .meter{display: grid; gap: 4px;}
+#ibkr .track{position: relative; height: 14px; border-radius: 99px; background: var(--line); overflow: hidden;}
+#ibkr .fill{position: relative; height: 100%; background: var(--c); border-radius: 99px; transition: width .7s var(--rebote);}
+#ibkr .fill::after{content: ""; position: absolute; left: 8px; right: 8px; top: 3px; height: 3px; border-radius: 9px; background: rgba(255, 255, 255, .4);}
+#ibkr .fill.alt{background: var(--muted);}
+#ibkr .tape{display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px;}
+#ibkr .tile{display: grid; justify-items: start; gap: 1px; min-width: 0; text-align: left; text-transform: none; letter-spacing: 0; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-bottom-width: 4px; border-radius: 14px; padding: 8px 10px; min-height: 0; font-weight: 700; font-variant-numeric: tabular-nums;}
+#ibkr .tile.up{background: var(--up-s); border-color: var(--up-c); border-bottom-color: var(--up-d);}
+#ibkr .tile.dn{background: var(--dn-s); border-color: var(--dn-c); border-bottom-color: var(--dn-d);}
+#ibkr .tile b{font-weight: 900;}
+#ibkr .inline{display: flex; gap: 8px; flex-wrap: wrap; margin: 0;}
+#ibkr input{font: 800 16px var(--f); color: var(--ink); background: var(--soft); border: 2px solid var(--line); border-radius: 14px; min-height: 48px; padding: 8px 14px; min-width: 0; flex: 1 1 140px;}
+#ibkr input:focus, #ibkr textarea:focus{border-color: var(--c); outline: 0;}
+#ibkr a{color: var(--ct); font-weight: 800;}
+#ibkr .chip{background: var(--cs); color: var(--ct); border: 2px solid var(--c); border-radius: 999px; padding: 2px 11px; font: 800 13px var(--f);}
+#ibkr .tile[aria-pressed="true"]{border-color: var(--c); border-bottom-color: var(--cd); box-shadow: 0 0 0 2px var(--c);}
+#ibkr .map{position: relative; height: 240px;}
+#ibkr .map .tile{position: absolute; align-content: center; overflow: hidden; border-width: 3px; border-color: var(--bg); border-radius: 12px;}
+#ibkr .raw{margin: 0; padding-top: 8px; border-top: 2px solid var(--soft);}
+#ibkr .raw dt{color: var(--muted);}
+#ibkr .raw dd{margin: 0;}
+#ibkr summary{cursor: pointer; font-weight: 800;}
+#ibkr textarea{font: 700 15px var(--f); color: var(--ink); background: var(--soft); border: 2px solid var(--line); border-radius: 14px; padding: 10px 14px; width: 100%; resize: vertical;}
+#ibkr input[type="checkbox"]{flex: 0 0 auto; width: 20px; height: 20px; min-height: 0; accent-color: var(--c);}
+#ibkr label{font: 900 13px var(--f); color: var(--muted); text-transform: uppercase; letter-spacing: .04em;}
+#ibkr .inline label{display: grid; gap: 4px; flex: 1 1 140px;}
+#ibkr .inline button{align-self: end;}
+#ibkr .chk{display: flex; align-items: center; gap: 8px;}
+#ibkr .inline label.chk{display: flex; flex-basis: 100%;}
+#ibkr .confirm{display: grid; gap: 8px; border: 2px solid var(--c); border-bottom: 5px solid var(--cd); background: var(--cs); border-radius: 18px; padding: 14px;}
+#ibkr .data{margin: 0; padding-left: 18px; color: var(--muted); font: 700 13px/1.4 var(--f);}
+#ibkr .hero{background: var(--cs); border-color: var(--c); border-bottom-color: var(--cd);}
+#ibkr .glow{text-shadow: none;}
+#ibkr .stats{display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;}
+#ibkr .stat{display: grid; gap: 2px; align-content: start; background: var(--surface); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; font-variant-numeric: tabular-nums;}
+#ibkr .hero .stat{background: var(--surface);}
+#ibkr .stat b{font: 900 20px/1.1 var(--f); letter-spacing: -.01em;}
+#ibkr .holds{display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;}
+#ibkr button.hold{display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; min-width: 0; min-height: 0; text-align: left; text-transform: none; letter-spacing: 0; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 2px solid var(--line); border-bottom: 5px solid var(--line); border-radius: 18px; padding: 12px 14px;}
+#ibkr button.hold.up{background: var(--up-s); border-color: var(--up-c); border-bottom-color: var(--up-d);}
+#ibkr button.hold.dn{background: var(--dn-s); border-color: var(--dn-c); border-bottom-color: var(--dn-d);}
+#ibkr button.hold[aria-pressed="true"]{box-shadow: 0 0 0 2px var(--c);}
+#ibkr .hold .row{display: flex;}
+#ibkr .hold .track, #ibkr .hold .fill{display: block;}
+#ibkr .hold .fill{height: 100%;}
+#ibkr .ticker{font: 900 18px var(--f);}
+#ibkr .amount{font: 900 24px/1.1 var(--f); letter-spacing: -.01em;}
+#ibkr .pill{border-radius: 999px; padding: 2px 10px; font: 900 12px var(--f); background: var(--soft); border: 2px solid var(--line);}
+#ibkr .pill.up{background: var(--up-c); border-color: var(--up-d); color: #fff;}
+#ibkr .pill.dn{background: var(--dn-c); border-color: var(--dn-d); color: #fff;}
+#ibkr .pl{position: relative; height: 14px; border-radius: 99px; background: var(--line);}
+#ibkr .pl::after{content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 2px; background: var(--muted);}
+#ibkr .pl span{position: absolute; top: 0; bottom: 0; border-radius: 99px;}
+#ibkr .pl.up span{left: 50%; background: var(--up-c); box-shadow: inset 0 -3px 0 var(--up-d);}
+#ibkr .pl.dn span{right: 50%; background: var(--dn-c); box-shadow: inset 0 -3px 0 var(--dn-d);}
+#ibkr .total{border-top: 2px solid var(--ink);}
+#ibkr .alert-row{border-top: 2px solid var(--soft); padding-top: 8px;}
+#ibkr .stack{display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px;}
+#ibkr .stack:empty{display: none;}
+#ibkr .netmap{width: 100%; max-width: 480px; justify-self: center;}
+#ibkr .netmap line{stroke: var(--line); stroke-width: 2;}
+#ibkr .netmap circle{fill: var(--surface); stroke: var(--c); stroke-width: 3;}
+#ibkr .netmap circle.hub{fill: var(--c);}
+#ibkr .netmap text{fill: var(--ink); font: 800 11px var(--f); text-anchor: middle; pointer-events: none;}
+#ibkr .netmap g{cursor: pointer;}
+#ibkr #strategy-body, #ibkr #explore-body, #ibkr #diary-body{gap: 12px;}
+@keyframes ientra{ from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: none; } }
+@keyframes icrece{ from { width: 0; } }
+#ibkr .view:not([hidden]) > *{animation: ientra .5s var(--rebote) both;}
+#ibkr .view:not([hidden]) > *:nth-child(2){animation-delay: .06s;}
+#ibkr .view:not([hidden]) > *:nth-child(3){animation-delay: .12s;}
+#ibkr .view:not([hidden]) > *:nth-child(4){animation-delay: .18s;}
+#ibkr .view:not([hidden]) > *:nth-child(n+5){animation-delay: .24s;}
+#ibkr .fill{animation: icrece .9s var(--rebote) .2s both;}
+@media (prefers-reduced-motion:reduce){#ibkr *,#ibkr *::before,#ibkr *::after{animation:none!important;transition:none!important}}
+#ibkr h1,#ibkr h2,#ibkr h3,#ibkr p{margin:0}
+#ibkr .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+#ibkr{padding-bottom:8px}
+
+button,summary,label.campo{touch-action:manipulation}
+.check{position:relative}
+.check::before{content:"";position:absolute;inset:-8px}
+#app,#ibkr{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.hojita{max-height:88dvh;overscroll-behavior:contain}
+/* Las tarjetas de IBKR solo se animan al entrar a la pestaña, no en cada actualización */
+#ibkr .view:not([hidden]) > *{animation:none}
+#ibkr .fill{animation:none}
+#ibkr.entra .view:not([hidden]) > *{animation:ientra .5s var(--rebote) both}
+#ibkr.entra .view:not([hidden]) > *:nth-child(2){animation-delay:.06s}
+#ibkr.entra .view:not([hidden]) > *:nth-child(3){animation-delay:.12s}
+#ibkr.entra .view:not([hidden]) > *:nth-child(4){animation-delay:.18s}
+#ibkr.entra .view:not([hidden]) > *:nth-child(n+5){animation-delay:.24s}
+#ibkr.entra .fill{animation:icrece .9s var(--rebote) .2s both}
+@media (prefers-reduced-motion:reduce){#ibkr.entra *{animation:none!important}}
+
