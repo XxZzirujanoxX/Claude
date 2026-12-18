@@ -1,0 +1,40 @@
+{
+ "skill": "ac03dee0.4437e408",
+ "harness": "1.1",
+ "name": "Mi día 2.0",
+ "prompt": "Widget de Mi día para tamaño grande: hábitos de hoy con Hecho y su historial de 7 días, y las horas dormidas anoche con las últimas noches, de Mi Tracker. Usa Google Sheets.",
+ "look": {
+  "level": 3,
+  "style": "Anillo y luna",
+  "idea": "Cuántos hábitos llevo hoy y cómo dormí",
+  "hero": "Anillo de hábitos",
+  "archetype": "ring",
+  "palette": "blanco, verde de Hábitos, lila de Sueño",
+  "type": "rounded"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Sheets",
+  "tools": [
+   "get_values",
+   "update_values"
+  ],
+  "reads": [
+   "get_values"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

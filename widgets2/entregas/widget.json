@@ -1,0 +1,40 @@
+{
+ "skill": "ac03dee0.fae8a6e8",
+ "harness": "1.1",
+ "name": "Entregas 2.0",
+ "prompt": "Widget de Entregas para tamaño grande: próximas entregas de la pestaña Tareas de Mi Tracker, con Hecha para marcarlas como entregadas. Usa Google Sheets.",
+ "look": {
+  "level": 3,
+  "style": "Semana de entregas",
+  "idea": "Qué entrego primero",
+  "hero": "La siguiente entrega",
+  "archetype": "color-coded list",
+  "palette": "blanco, tinta gris, naranja de Tareas",
+  "type": "rounded"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Sheets",
+  "tools": [
+   "get_values",
+   "update_values"
+  ],
+  "reads": [
+   "get_values"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

@@ -6,10 +6,11 @@ const system = ({ ground, well, ink, gray, accent, muted }) => {
   return { ground, well, ink, gray, accent, muted, t, second: (s, font = 15, o = {}) => t(s, font, "regular", { color: gray, ...o }),
     root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, design: "rounded", lineGap: 3, padding: 4, ...FULL } }; };
 const { t, second, well, ink, accent, gray, muted, root } = system({
-  ground: { light: "#121214", dark: "#121214" }, well: { light: "#232326", dark: "#232326" },
-  ink: { light: "#FFFFFF", dark: "#FFFFFF" }, gray: { light: "#FFFFFFB3", dark: "#FFFFFFB3" },
-  accent: { light: "#FEC394", dark: "#FEC394" }, muted: { light: "#FFFFFF8C", dark: "#FFFFFF8C" } });
-const OVER = { light: "#FF8A8A", dark: "#FF8A8A" }, LEFT = { maxWidth: "infinity", frameAlign: "leading" }, P = { privacy: true };
+  ground: { light: "#FFFFFF", dark: "#15171C" }, well: { light: "#FFF7E0", dark: "#252932" },
+  ink: { light: "#3C3C46", dark: "#F1F1F4" }, gray: { light: "#6E6E7A", dark: "#9A9DAA" },
+  accent: { light: "#8A6200", dark: "#FFC233" }, muted: { light: "#6E6E7A", dark: "#9A9DAA" } });
+const FILL = "#FFC233";
+const OVER = { light: "#D93636", dark: "#FF8A8A" }, LEFT = { maxWidth: "infinity", frameAlign: "leading" }, P = { privacy: true };
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
 const FORMATS = new Map(), formatOf = (locale, options) => { const key = locale + JSON.stringify(options); if (!FORMATS.has(key)) FORMATS.set(key, new Intl.DateTimeFormat(locale, options)); return FORMATS.get(key); };
@@ -76,7 +77,7 @@ widget = {
     // Termómetro del mes: lo gastado llena la barra; la marca blanca es el día de hoy (el ritmo ideal).
     const pace = w => ZStack({ align: "leading", width: w, height: 20, label: "Gastado del presupuesto del mes" },
       Capsule({ fill: well, width: w, height: 14 }),
-      Capsule({ fill: over ? OVER : accent, width: Math.max(14, Math.min(1, total / Math.max(1, s.plan)) * w), height: 14, hidden: !total, ...P }),
+      Capsule({ fill: over ? OVER : FILL, width: Math.max(14, Math.min(1, total / Math.max(1, s.plan)) * w), height: 14, hidden: !total, ...P }),
       Rectangle({ fill: ink, width: 3, height: 20, cornerRadius: 1.5, offset: { x: Math.round((dNow - 0.5) / dIn * w) - 1 } }));
     const hero = size => VStack({ align: "leading", spacing: 2, ...LEFT }, second("Gastado en " + month, 15), t(money(total), size, "bold", { color: accent, accentable: true, contentTransition: "numericText", minScale: 0.6, ...P }),
       second(over ? "Te pasaste " + money(total - s.plan) : "Quedan " + money(left) + " de " + k(s.plan), 15, P));
@@ -84,7 +85,7 @@ widget = {
     const nm = c => SHORT[c.id] || c.name;
     const catRow = (h, w) => c => { const v = spent[c.id] || 0, o = v > c.plan, bw = w - 96 - 72 - 16, bh = 8;
       return HStack({ spacing: 8, height: h, maxWidth: "infinity", frameAlign: "leading" }, t(nm(c), 15, "semibold", { width: 96, frameAlign: "leading" }),
-        ZStack({ align: "leading", width: bw, height: bh, ...P }, Capsule({ fill: well, width: bw, height: bh }), Capsule({ fill: o ? OVER : accent, width: Math.max(bh, Math.min(1, v / Math.max(c.plan, 1)) * bw), height: bh, hidden: !v })),
+        ZStack({ align: "leading", width: bw, height: bh, ...P }, Capsule({ fill: well, width: bw, height: bh }), Capsule({ fill: o ? OVER : FILL, width: Math.max(bh, Math.min(1, v / Math.max(c.plan, 1)) * bw), height: bh, hidden: !v })),
         t(money(v), 15, "semibold", { ...P, monospacedDigit: true, color: o ? OVER : ink, width: 72, frameAlign: "trailing" })); };
     const mrow = (size, gap) => c => { const v = spent[c.id] || 0;
       return HStack({ spacing: 8, height: 40, maxWidth: "infinity", frameAlign: "leading" }, t(nm(c), size, "semibold", LEFT), t(money(v), size, "semibold", { ...P, monospacedDigit: true, color: v > c.plan ? OVER : gray, fixedSize: true })); };
@@ -95,7 +96,7 @@ widget = {
       List({ id: "cats", spacing: 0 }, Header({ height: 32 }, t("Gastos", 15, "semibold", LEFT)), byUse.map(mrow(13))));
     // Gasto por día de la mitad más reciente del mes (hasta hoy).
     const days = Array.from({ length: Math.min(dNow, 14) }, (_, i) => dNow - Math.min(dNow, 14) + 1 + i);
-    const dayChart = VStack({ align: "leading", spacing: 8, maxWidth: "infinity" }, second("Gasto variable por día", 15), Chart({ type: "bar", data: days.map(n => ({ x: String(n), y: daily[n] || 0 })), color: accent, barRadius: "capsule", xAxis: false, yAxis: false, height: 88, maxWidth: "infinity", highlight: -1, ...P }));
+    const dayChart = VStack({ align: "leading", spacing: 8, maxWidth: "infinity" }, second("Gasto variable por día", 15), Chart({ type: "bar", data: days.map(n => ({ x: String(n), y: daily[n] || 0 })), color: FILL, barRadius: "capsule", xAxis: false, yAxis: false, height: 88, maxWidth: "infinity", highlight: -1, ...P }));
     const pages = List({ id: "cats", spacing: 0, padding: { leading: 4 } }, Header({ height: 32, padding: { trailing: 36 } }, t("Variables · " + byUse.length, 17, "semibold", LEFT)), byUse.map(catRow(xl ? 32 : 28, ctx.width - 40)));
     const all = ZStack({ align: "topTrailing", ...FULL }, pages, again({ width: 36, padding: { trailing: 4 }, frameAlign: "trailing" }));
     return VStack({ ...root, padding: 0, spacing: 8, align: "leading" }, VStack({ align: "leading", spacing: 8, padding: 4 }, hero(34), pace(ctx.width - 40)), xl ? VStack({ padding: { horizontal: 4 } }, dayChart) : null, all);

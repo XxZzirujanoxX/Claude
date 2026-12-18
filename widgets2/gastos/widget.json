@@ -1,5 +1,5 @@
 {
- "skill": "ac03dee0.c9dbe449",
+ "skill": "ac03dee0.6b3cfd8a",
  "harness": "1.1",
  "name": "Gastos del mes",
  "prompt": "Widget de gastos del mes para tamaño grande: gastado contra el presupuesto de Mi Tracker, por categoría variable, con el ritmo de hoy. Solo lectura, usando Google Sheets.",

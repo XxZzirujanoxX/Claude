@@ -5,10 +5,11 @@ const system = ({ ground, well, ink, gray, accent, muted }) => {
   return { ground, well, ink, gray, accent, muted, t, second: (s, font = 15, o = {}) => t(s, font, "regular", { color: gray, ...o }),
     root: { containerBackground: { linear: [ground, ground] }, tint: accent, color: ink, design: "rounded", lineGap: 3, padding: 4, ...FULL } }; };
 const { t, second, ground, well, ink, accent, gray, muted, root } = system({
-  ground: { light: "#930660", dark: "#61073F" }, well: { light: "#79014E", dark: "#49022E" },
-  ink: { light: "#FFFFFF", dark: "#FFFFFF" }, gray: { light: "#FFFFFFC7", dark: "#FFFFFFB8" },
-  accent: { light: "#FED2A0", dark: "#FED2A0" }, muted: { light: "#FFFFFFBF", dark: "#FFFFFF9E" } });
-const DEEP = "#4A0030", LEFT = { maxWidth: "infinity", frameAlign: "leading" };
+  ground: { light: "#FFFFFF", dark: "#15171C" }, well: { light: "#EEF1FF", dark: "#1D2340" },
+  ink: { light: "#3C3C46", dark: "#F1F1F4" }, gray: { light: "#6E6E7A", dark: "#9A9DAA" },
+  accent: { light: "#2F44A8", dark: "#A9B8FF" }, muted: { light: "#6E6E7A", dark: "#9A9DAA" } });
+const FILL = "#4F6BED", EDGE = "#3A52C4", TRACK = { light: "#D3DAFB", dark: "#343945" };
+const DEEP = "#FFFFFF", LEFT = { maxWidth: "infinity", frameAlign: "leading" };
 const DAY = 86400000;
 const dayAt = (year, month, day) => Date.UTC(year, month - 1, day) / DAY;
 const FORMATS = new Map(), formatOf = (locale, options) => { const key = locale + JSON.stringify(options); if (!FORMATS.has(key)) FORMATS.set(key, new Intl.DateTimeFormat(locale, options)); return FORMATS.get(key); };
@@ -52,18 +53,18 @@ widget = {
     const time = (size, o = {}) => t(s.h, size, "bold", { color: accent, accentable: true, minScale: 0.6, ...o });
     const dinner = k => (HOR[k] ? "Cena " + HOR[k] : "Cena");
     // Sello de la sesión: mancuerna con la duración al lado.
-    const sello = Icon("barbell", { font: 40, style: "duotone", color: "#FFFFFF", fill: accent, label: "Ejercicio", frameAlign: "topTrailing" });
+    const sello = Icon("barbell", { font: 40, style: "duotone", color: accent, fill: { light: "#C9D2FB", dark: "#3A52C4" }, label: "Ejercicio", frameAlign: "topTrailing" });
     const hero = HStack({ align: "top", maxWidth: "infinity" }, VStack({ align: "leading", spacing: 2, ...LEFT }, second(label, 15), time(48), t(s.s + " · " + s.min + " min", 15, "semibold", { color: gray })), sello);
     // Semana: seis fichas; la de hoy en durazno; el relleno vertical marca los minutos.
     const tabs = h => HStack({ spacing: 8, maxWidth: "infinity" }, TABS.map(([name, d]) => {
       const on = d === wd || (d === 0 && wd === 6), x = SES[d], fillH = Math.round(x.min / 70 * (h - 36));
-      return ZStack({ align: "top", maxWidth: "infinity", height: h, background: on ? accent : well, cornerRadius: 12 },
+      return ZStack({ align: "top", maxWidth: "infinity", height: h, background: on ? FILL : well, cornerRadius: 12 },
         VStack({ spacing: 6, padding: { top: 8 }, maxWidth: "infinity" }, t(name, 13, on ? "bold" : "regular", { color: on ? DEEP : gray }),
-          ZStack({ align: "bottom", width: 8, height: h - 36 }, Capsule({ fill: on ? DEEP : { light: "#FFFFFF40", dark: "#FFFFFF40" }, width: 8, height: Math.max(8, fillH) }))));
+          ZStack({ align: "bottom", width: 8, height: h - 36 }, Capsule({ fill: on ? DEEP : TRACK, width: 8, height: Math.max(8, fillH) }))));
     }));
     const meal = (name, text, size, w) => HStack({ spacing: 12, maxWidth: "infinity", align: "center" }, second(name, 15, { width: w, frameAlign: "leading" }), t(text, size, "semibold", LEFT));
     const meals = (k, size, w, gap) => VStack({ align: "leading", spacing: gap, maxWidth: "infinity" }, meal("Desayuno", DES[k], size, w), meal(dinner(k), CEN[k], size, w), meal("Colación", COL[k], size, w));
-    const bar = w => ZStack({ align: "leading", width: w, height: 10, label: s.min + " minutos" }, Capsule({ fill: { light: "#FFFFFF40", dark: "#FFFFFF40" }, width: w, height: 10 }), Capsule({ fill: accent, width: Math.max(10, w * s.min / 70), height: 10 }));
+    const bar = w => ZStack({ align: "leading", width: w, height: 10, label: s.min + " minutos" }, Capsule({ fill: TRACK, width: w, height: 10 }), Capsule({ fill: FILL, width: Math.max(10, w * s.min / 70), height: 10 }));
     if (small) return VStack({ ...root, align: "leading", spacing: 4 }, second("Hoy", 15), time(34), t(s.s, 17, "semibold", { lineLimit: 2, minScale: 0.8, ...LEFT }), Spacer({ minLength: 0 }), bar(122), second(s.min + " min", 15));
     if (medium) return HStack({ ...root, align: "center", spacing: 16 },
       VStack({ align: "leading", spacing: 4, width: 128 }, second("Hoy", 15), time(34), t(s.s, 15, "semibold", { minScale: 0.8 }), bar(124)),

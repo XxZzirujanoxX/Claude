@@ -1,0 +1,28 @@
+{
+ "skill": "ac03dee0.c05d182e",
+ "harness": "1.1",
+ "name": "Mis acciones 2.0",
+ "prompt": "Widget de mis posiciones de acciones (VOO, VXUS, SCHD, GOOGL, MSFT) para tamaño grande, con precios públicos, valor en MXN y cambio del día.",
+ "look": {
+  "level": 3,
+  "style": "Reparto",
+  "idea": "Cuánto vale mi portafolio hoy y cómo va cada acción",
+  "hero": "Valor total en MXN",
+  "archetype": "number",
+  "palette": "blanco, turquesa de Cabina, verde y rojo",
+  "type": "rounded"
+ },
+ "hosts": [
+  "query2.finance.yahoo.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 15
+  }
+ ]
+}
