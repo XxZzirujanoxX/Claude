@@ -18,12 +18,16 @@ const BANNERS = [
   [['approval_required', 'not_in_manifest', 'consent_required', 'blocked_by_policy'], 'Esta página no tiene permiso para leer IBKR. Toca Actualizar y permite el conector.'],
 ];
 
+const CODE_TEXT = {
+  tool_error: 'IBKR devolvió un error de su lado; prueba de nuevo en unos minutos',
+  rate_limited: 'demasiadas consultas seguidas', timeout: 'IBKR tardó demasiado', needs_reauth: 'hay que reconectar IBKR en Claude',
+};
 export function sectionNotes(account, now) {
   const seen = new Set();
   return (account?.errors ?? []).filter(e => !seen.has(e.section) && seen.add(e.section)).map(({ section, code }) => {
     const label = LABELS[section] ?? section;
     const old = account.staleAt?.[section];
-    return { section, text: old ? `No pude actualizar ${label}: dato anterior de ${when(old)}.` : `No pude leer ${label} (intento de ${when(account.at ?? now.getTime())}${code ? `; motivo: ${code}` : ''}).` };
+    return { section, text: old ? `No pude actualizar ${label}: dato anterior de ${when(old)}.` : `No pude leer ${label} (intento de ${when(account.at ?? now.getTime())}${code ? `; ${CODE_TEXT[code] ?? `motivo: ${code}`}` : ''}).` };
   });
 }
 
