@@ -21,7 +21,7 @@ export function compareSeries(account, spy) {
   const closes = (spy ?? []).map(p => ({ day: p.time.slice(0, 10).replaceAll('-', ''), close: p.close }));
   const closeAt = date => closes.findLast(c => c.day <= date)?.close;
   const base = account.dates.length ? closeAt(account.dates[0]) : undefined;
-  return { dates: account.dates, mine: account.returns, spy: account.dates.map(d => base ? closeAt(d) / base - 1 : null) };
+  return { dates: account.dates, nav: account.nav, mine: account.returns, spy: account.dates.map(d => base ? closeAt(d) / base - 1 : null) };
 }
 
 export function donutStops(items) {

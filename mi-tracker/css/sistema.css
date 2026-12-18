@@ -494,7 +494,6 @@ body ::selection{background:color-mix(in srgb,var(--c) 32%,transparent)}
 .bloque > h2{position:relative;padding-left:24px;color:var(--ct)}
 .bloque > h2::before{content:"";position:absolute;left:2px;top:50%;width:var(--mw,12px);height:var(--mh,12px);transform:translateY(-50%);background:var(--c);clip-path:var(--clip,circle(50%))}
 .tabs button:not([aria-current="page"]) .ic{color:color-mix(in srgb,var(--tc) 60%,var(--muted))}
-body[data-mod="libros"] .titulo,body[data-mod="libros"] .bloque > h2,body[data-mod="libros"] .libro-t,[data-c="libros"] .libro-t{font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;letter-spacing:0}
 body[data-mod="libros"] .cab{border-left:10px solid var(--c)}
 body[data-mod="dinero"]{font-variant-numeric:tabular-nums}
 body[data-mod="dinero"] .cifra{color:var(--ct)}
@@ -708,3 +707,16 @@ body.enfoque #sinc,body.teclado .fab{display:none}
 
 .leyenda i.lx-pend{background:var(--c-tareas)}.leyenda i.lx-venc{background:var(--rojo)}.leyenda i.lx-hecha{background:var(--c-habitos)}
 .leyenda i.ly{background-clip:padding-box}.leyenda i.ly.sm{background:var(--c-sueno)}.leyenda i.ly.sb{background:color-mix(in srgb,var(--c-sueno) 30%,var(--surface))}.leyenda i.ly.ss{background:transparent}.leyenda i.ly.c4{background:var(--c-habitos)}.leyenda i.ly.c2{background:color-mix(in srgb,var(--c-habitos) 45%,var(--surface))}.leyenda i.ly.c0{background:var(--line)}
+
+/* IBKR: lectura de la gráfica al pasar el puntero o tocar */
+#ibkr .chart-wrap{position:relative;touch-action:pan-y;outline:none;cursor:crosshair}
+#ibkr .chart-wrap:focus-visible{outline:3px solid var(--c);outline-offset:4px;border-radius:8px}
+#ibkr .chart-wrap .hv-line{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--line-d);pointer-events:none;display:none}
+#ibkr .chart-wrap .hv-dot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;border:3px solid var(--surface);pointer-events:none;display:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+#ibkr .chart-wrap .hv-dot.mine{background:var(--c)}
+#ibkr .chart-wrap .hv-dot.spy{background:var(--muted)}
+#ibkr .chart-wrap .hv-tip{position:absolute;top:-4px;min-width:150px;padding:10px 12px;border-radius:14px;background:var(--surface);border:2px solid var(--line);box-shadow:0 6px 20px rgba(0,0,0,.18);pointer-events:none;display:none;font:700 13px/1.35 var(--f);z-index:2}
+#ibkr .chart-wrap .hv-tip b.d{display:block;font-weight:900;margin-bottom:4px;color:var(--ink)}
+#ibkr .chart-wrap .hv-tip .r{display:flex;justify-content:space-between;gap:14px}
+#ibkr .chart-wrap .hv-tip .r i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+#ibkr .chart-wrap.on .hv-line,#ibkr .chart-wrap.on .hv-dot,#ibkr .chart-wrap.on .hv-tip{display:block}

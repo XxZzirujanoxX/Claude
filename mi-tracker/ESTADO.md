@@ -42,3 +42,4 @@ Evolución del original: Nunito, colores vivos por área, tarjetas con relieve, 
 - Se eliminó la investigación semanal de la app (lectura de `research/latest`, lista investigada y revisiones). Los planes de Estrategia usan solo instrumentos que Claude encuentra en IBKR.
 - Se quitaron también los complementos (tope máximo %, cripto/opciones a mano). Los ajustes ya guardados con esa clave no se tocan.
 - Estrategia: el prompt sigue un método de gestor (diagnóstico, núcleo/satélite, sin solapamientos, costos, verificación). Código revisa fondos gemelos, comisión alta y concentración >50% en un ETF, y muestra cómo quedaría la mezcla. Sin cambios en los cálculos de montos ni en las comprobaciones que bloquean.
+- Libros: se quitó el serif; usa Nunito como el resto. Cuenta (IBKR): al pasar el puntero, tocar o usar flechas sobre la gráfica se ve fecha, % tuyo, % S&P 500 y valor.

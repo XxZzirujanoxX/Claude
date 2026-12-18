@@ -69,6 +69,54 @@ function valueBox(model) {
     model.currencies.map(c => h('div', { class: 'row' }, h('span', null, `Efectivo en ${c.currency}`), h('span', null, c.cashText))));
 }
 
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const fechaLarga = d => /^\d{8}$/.test(String(d)) ? `${Number(String(d).slice(6, 8))} ${MESES[Number(String(d).slice(4, 6)) - 1]} ${String(d).slice(0, 4)}` : String(d);
+const pctText = v => typeof v === 'number' ? delta(v * 100).text : '—';
+
+// Al pasar el puntero (o deslizar el dedo) muestra la fecha y los valores de ese día, como en una app de inversión.
+function hoverChart(series, domain) {
+  const n = series.dates.length;
+  const [min, max] = domain;
+  const yFrac = v => (((max > min ? 140 - (v - min) / (max - min) * 140 : 70)) + 2) / 144;
+  const line = h('div', { class: 'hv-line' }), tip = h('div', { class: 'hv-tip', role: 'status' });
+  const dotMine = h('div', { class: 'hv-dot mine' }), dotSpy = h('div', { class: 'hv-dot spy' });
+  const wrap = h('div', { class: 'chart-wrap', tabindex: '0', 'aria-label': 'Gráfica de rendimiento. Con las flechas del teclado ves cada día.' });
+  let current = -1;
+  function show(i) {
+    i = Math.max(0, Math.min(n - 1, i));
+    current = i;
+    const left = ((i * 390 / (n - 1)) + 2) / 394;
+    wrap.classList.add('on');
+    line.style.left = `${left * 100}%`;
+    for (const [dot, v] of [[dotMine, series.mine[i]], [dotSpy, series.spy[i]]]) {
+      dot.style.display = typeof v === 'number' ? 'block' : 'none';
+      if (typeof v === 'number') { dot.style.left = `${left * 100}%`; dot.style.top = `${yFrac(v) * 100}%`; }
+    }
+    const nav = series.nav?.[i];
+    tip.replaceChildren(h('b', { class: 'd' }, fechaLarga(series.dates[i])),
+      h('div', { class: 'r' }, h('span', null, h('i', { style: 'background:var(--c)' }), 'Tú'), h('b', null, pctText(series.mine[i]))),
+      h('div', { class: 'r' }, h('span', null, h('i', { style: 'background:var(--muted)' }), 'S&P 500'), h('b', null, pctText(series.spy[i]))),
+      typeof nav === 'number' && h('div', { class: 'r' }, h('span', null, 'Valor'), h('b', null, money(nav, 'USD'))));
+    // La ficha se queda dentro de la gráfica: a la derecha del cursor, o a la izquierda si no cabe.
+    tip.style.left = '0px'; tip.style.right = 'auto';
+    const w = wrap.clientWidth, tw = tip.offsetWidth, x = left * w;
+    tip.style.left = `${x + 14 + tw > w ? Math.max(0, x - 14 - tw) : x + 14}px`;
+  }
+  const hide = () => { current = -1; wrap.classList.remove('on'); };
+  const at = e => { const r = wrap.getBoundingClientRect(); return Math.round((((e.clientX - r.left) / r.width) * 394 - 2) / 390 * (n - 1)); };
+  wrap.addEventListener('pointermove', e => show(at(e)));
+  wrap.addEventListener('pointerdown', e => show(at(e)));
+  wrap.addEventListener('pointerleave', hide);
+  wrap.addEventListener('pointercancel', hide);
+  wrap.addEventListener('blur', hide);
+  wrap.addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); show(current < 0 ? n - 1 : current + (e.key === 'ArrowRight' ? 1 : -1)); }
+    else if (e.key === 'Escape') hide();
+  });
+  wrap.append(line, dotSpy, dotMine, tip);
+  return wrap;
+}
+
 function curveBox(model, on) {
   const series = model.curve[on.period];
   const tabs = h('div', { class: 'seg' }, PERIODS.map(p => h('button', { type: 'button', 'aria-pressed': String(p === on.period), onClick: () => on.onPeriod(p) }, p)));
@@ -77,9 +125,10 @@ function curveBox(model, on) {
   const domain = [Math.min(0, ...known), Math.max(0, ...known)];
   const path = values => linePath(values, 390, 140, domain);
   const last = values => { const d = delta(typeof values.at(-1) === 'number' ? values.at(-1) * 100 : null); return h('b', { class: d.className }, d.text); };
-  return box('Rendimiento contra el S&P 500', tabs,
-    svg('svg', { viewBox: '-2 -2 394 144', preserveAspectRatio: 'none', class: 'chart', role: 'img', 'aria-label': 'Rendimiento de tu cuenta comparado con el S&P 500' },
-      svg('path', { d: path(series.spy), class: 'spy' }), svg('path', { d: path(series.mine), class: 'mine' })),
+  const chart = hoverChart(series, domain);
+  chart.prepend(svg('svg', { viewBox: '-2 -2 394 144', preserveAspectRatio: 'none', class: 'chart', role: 'img', 'aria-label': 'Rendimiento de tu cuenta comparado con el S&P 500' },
+    svg('path', { d: path(series.spy), class: 'spy' }), svg('path', { d: path(series.mine), class: 'mine' })));
+  return box('Rendimiento contra el S&P 500', tabs, chart,
     h('p', null, 'Tú ', last(series.mine), ' · S&P 500 (punteada) ', last(series.spy)));
 }
 
