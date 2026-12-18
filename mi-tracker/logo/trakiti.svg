@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <title>Trakiti</title>
+  <defs>
+    <linearGradient id="bar" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="860" y2="0">
+      <stop offset="0" stop-color="#FFC233"/><stop offset=".5" stop-color="#FF7043"/><stop offset="1" stop-color="#FF6FAE"/></linearGradient>
+    <linearGradient id="barE" gradientUnits="userSpaceOnUse" x1="200" y1="0" x2="860" y2="0">
+      <stop offset="0" stop-color="#D99E00"/><stop offset=".5" stop-color="#D9542A"/><stop offset="1" stop-color="#D94C8B"/></linearGradient>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="0" y1="520" x2="0" y2="880">
+      <stop offset="0" stop-color="#3DD68C"/><stop offset=".35" stop-color="#00C2B8"/><stop offset=".68" stop-color="#1CB0F6"/><stop offset="1" stop-color="#4F6BED"/></linearGradient>
+    <linearGradient id="stemE" gradientUnits="userSpaceOnUse" x1="0" y1="520" x2="0" y2="880">
+      <stop offset="0" stop-color="#2BAE6E"/><stop offset=".35" stop-color="#00978F"/><stop offset=".68" stop-color="#1590CC"/><stop offset="1" stop-color="#3A52C4"/></linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="18" stdDeviation="22" flood-color="#3C3C46" flood-opacity=".14"/></filter>
+  </defs>
+  <rect x="80" y="70" width="864" height="864" rx="230" fill="#FFFCF5" filter="url(#sh)"/>
+  <g stroke-linecap="round" fill="none" transform="translate(512 500) scale(.8) translate(-622 -583)">
+    <!-- barra: borde oscuro abajo (como los botones de la app) y cara de color -->
+    <line x1="300" y1="560" x2="760" y2="470" stroke="url(#barE)" stroke-width="170" transform="translate(0 16)"/>
+    <line x1="300" y1="560" x2="760" y2="470" stroke="url(#bar)" stroke-width="170"/>
+    <!-- tallo, apenas translúcido para que se mezcle con la barra -->
+    <g opacity=".93">
+      <line x1="612" y1="600" x2="548" y2="835" stroke="url(#stemE)" stroke-width="168" transform="translate(0 16)"/>
+      <line x1="612" y1="600" x2="548" y2="835" stroke="url(#stem)" stroke-width="168"/>
+    </g>
+    <!-- destellos -->
+    <line x1="905" y1="262" x2="890" y2="318" stroke="#4F6BED" stroke-width="62"/>
+    <line x1="1000" y1="345" x2="958" y2="378" stroke="#8B7CF6" stroke-width="62"/>
+    <line x1="1000" y1="463" x2="965" y2="456" stroke="#FF6FAE" stroke-width="62"/>
+  </g>
+</svg>
