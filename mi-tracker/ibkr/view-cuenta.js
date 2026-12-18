@@ -20,10 +20,10 @@ const BANNERS = [
 
 export function sectionNotes(account, now) {
   const seen = new Set();
-  return (account?.errors ?? []).filter(e => !seen.has(e.section) && seen.add(e.section)).map(({ section }) => {
+  return (account?.errors ?? []).filter(e => !seen.has(e.section) && seen.add(e.section)).map(({ section, code }) => {
     const label = LABELS[section] ?? section;
     const old = account.staleAt?.[section];
-    return { section, text: old ? `No pude actualizar ${label}: dato anterior de ${when(old)}.` : `No pude leer ${label} (intento de ${when(account.at ?? now.getTime())}).` };
+    return { section, text: old ? `No pude actualizar ${label}: dato anterior de ${when(old)}.` : `No pude leer ${label} (intento de ${when(account.at ?? now.getTime())}${code ? `; motivo: ${code}` : ''}).` };
   });
 }
 

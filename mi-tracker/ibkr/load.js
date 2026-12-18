@@ -29,11 +29,31 @@ const listOf = (payload, key) => {
   return payload[key];
 };
 
+// Las lecturas salen de pocas en pocas y se reintentan si el fallo es pasajero (límite de llamadas, tiempo agotado).
+// Solo lecturas: las escrituras (borradores) nunca se reintentan solas.
+const AT_ONCE = 3;
+const TRANSIENT = new Set(['rate_limited', 'timeout', 'upstream_error', 'unavailable']);
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 function reader(mcp, errors, onResult = () => {}) {
+  let active = 0;
+  const waiting = [];
+  const slot = async run => {
+    if (active >= AT_ONCE) await new Promise(resolve => waiting.push(resolve));
+    active++;
+    try { return await run(); } finally { active--; waiting.shift()?.(); }
+  };
   const call = async (tool, input) => {
-    const result = await mcp.callTool(SERVER, tool, input);
-    onResult(result);
-    return result.payload;
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const result = await slot(() => mcp.callTool(SERVER, tool, input));
+        onResult(result);
+        return result.payload;
+      } catch (e) {
+        if (attempt >= 2 || !(e?.retryable === true || TRANSIENT.has(e?.code))) throw e;
+        await pause(700 * (attempt + 1));
+      }
+    }
   };
   const section = async (name, run) => {
     try { return await run(); }
