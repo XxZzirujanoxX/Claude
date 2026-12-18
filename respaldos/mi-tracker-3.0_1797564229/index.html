@@ -1,0 +1,1975 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mi Tracker 2.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
+<script>try{var t=localStorage.getItem('mt-tema');if(t==='claro')document.documentElement.setAttribute('data-theme','light');else if(t==='oscuro')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
+<link rel="stylesheet" href="css/sistema.css">
+<script src="js/identidad.js"></script>
+</head>
+<body data-mod="hoy">
+<main id="app"></main>
+<main id="ibkr" hidden></main>
+<div id="aviso" role="status"></div>
+<div id="capa"></div>
+<div id="barra" aria-hidden="true"></div>
+<button type="button" class="fab" id="fab" aria-label="Captura rápida" hidden>+</button>
+<nav class="nav" aria-label="Secciones"></nav>
+<script>/* logica/fechas */
+/* Fechas como texto 'AAAA-MM-DD', en hora local. 1 = lunes … 7 = domingo. */
+(function (MT) {
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function iso(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s, hhmm) {
+    var p = String(s).split('-').map(Number), h = String(hhmm || '00:00').split(':').map(Number);
+    return new Date(p[0], p[1] - 1, p[2], h[0] || 0, h[1] || 0);
+  }
+  function dow(s) { return (parse(s).getDay() + 6) % 7 + 1; }
+  function ym(s) { return String(s).slice(0, 7); }
+  function sumarDias(s, n) { var d = parse(s); d.setDate(d.getDate() + n); return iso(d); }
+  function diasDelMes(m) {
+    var p = m.split('-').map(Number), n = new Date(p[0], p[1], 0).getDate(), out = [];
+    for (var i = 1; i <= n; i++) out.push(m + '-' + pad(i));
+    return out;
+  }
+  function semanaDe(s) {
+    var l = sumarDias(s, 1 - dow(s)), out = [];
+    for (var i = 0; i < 7; i++) out.push(sumarDias(l, i));
+    return out;
+  }
+  function minutos(t) {
+    var m = /^(\d{1,2}):(\d{2})/.exec(String(t || ''));
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  }
+  function hoy() { return iso(new Date()); }
+  var MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  var MESL = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  function mesLargo(ym) { return MESL[Number(String(ym).slice(5, 7)) - 1]; }
+  var DIA = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+  function corta(s) { var d = parse(s); return d.getDate() + ' ' + MES[d.getMonth()]; }
+  function larga(s) { var t = DIA[dow(s) - 1]; return t.charAt(0).toUpperCase() + t.slice(1) + ' ' + corta(s); }
+  MT.F = { iso: iso, parse: parse, dow: dow, ym: ym, sumarDias: sumarDias, diasDelMes: diasDelMes, semanaDe: semanaDe,
+    minutos: minutos, hoy: hoy, corta: corta, larga: larga, MES: MES, DIA: DIA, mesLargo: mesLargo };
+})(globalThis.MT = globalThis.MT || {});
+
+/* logica/dinero */
+/* Dinero: el presupuesto limita el gasto; ingresos reales − gastos reales = ahorro del mes;
+   meta de ahorro = ingresos planeados − presupuesto. Los movimientos tipo "ahorro" nunca cuentan como gasto. */
+(function (MT) {
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function suma(xs, f) { return xs.reduce(function (a, x) { return a + (Number(f(x)) || 0); }, 0); }
+
+  function limpiarPresupuesto(pres) {
+    pres = pres || {};
+    var cats = (pres.cats || []).filter(function (c) { return !(c.g === 'ahorro' && c.tipo !== 'gasto'); }).map(function (c) {
+      if (c.g !== 'ahorro') return c;
+      var n = Object.assign({}, c, { g: 'var' }); delete n.tipo; return n;
+    });
+    return Object.assign({}, pres, { cats: cats, income: pres.income || [] });
+  }
+
+  function cfg(config, clave) {
+    var f = (config || []).filter(function (r) { return r.clave === clave; })[0];
+    return f ? f.json : null;
+  }
+  function presDeMes(config, ym) { return limpiarPresupuesto(cfg(config, 'pres:' + ym) || cfg(config, 'presupuesto')); }
+
+  function resumen(movs, config, ym) {
+    var pres = presDeMes(config, ym);
+    var tx = (movs || []).filter(function (m) { return String(m.fecha || '').slice(0, 7) === ym; });
+    var gastos = tx.filter(function (m) { return m.tipo === 'gasto'; });
+    var porId = {};
+    gastos.forEach(function (m) { porId[m.cat] = (porId[m.cat] || 0) + (Number(m.monto) || 0); });
+    var nombre = {}; pres.cats.forEach(function (c) { nombre[c.id] = c; });
+
+    var planeado = r2(suma(pres.cats, function (c) { return c.amt; }));
+    var gastado = r2(suma(gastos, function (m) { return m.monto; }));
+    var entro = r2(suma(tx.filter(function (m) { return m.tipo === 'ingreso'; }), function (m) { return m.monto; }));
+    var meta = r2(suma(pres.income, function (i) { return i.amt; }) - planeado);
+    var ahorro = r2(entro - gastado);
+
+    var porCat = Object.keys(porId).filter(function (id) { return porId[id] > 0; }).map(function (id) {
+      var c = nombre[id] || { name: id, amt: 0 };
+      return { id: id, name: c.name, gastado: r2(porId[id]), amt: c.amt || 0 };
+    }).sort(function (a, b) { return b.gastado - a.gastado; });
+
+    var fijosPendientes = pres.cats.filter(function (c) {
+      return (c.g === 'fijos' || c.g === 'subs') && c.amt > 0 && !porId[c.id];
+    }).map(function (c) { return { id: c.id, name: c.name, amt: c.amt }; });
+
+    var grupoDe = {}; pres.cats.forEach(function (c) { grupoDe[c.id] = c.g; });
+    function grupo(gs) {
+      var cs = pres.cats.filter(function (c) { return gs.indexOf(c.g) >= 0; });
+      var gas = Object.keys(porId).filter(function (id) { var g = grupoDe[id] || 'var'; return gs.indexOf(g) >= 0; })
+        .reduce(function (a, id) { return a + porId[id]; }, 0);
+      return { planeado: r2(suma(cs, function (c) { return c.amt; })), gastado: r2(gas) };
+    }
+    var grandes = pres.cats.filter(function (c) { return c.g === 'fijos' && c.amt >= 0.15 * planeado; })
+      .sort(function (a, b) { return b.amt - a.amt; })
+      .map(function (c) { return { id: c.id, name: c.name, amt: c.amt, gastado: r2(porId[c.id] || 0) }; });
+    var esGrande = {}; grandes.forEach(function (g) { esGrande[g.id] = true; });
+    var resto = porCat.filter(function (c) { return !esGrande[c.id] && (grupoDe[c.id] || 'var') === 'var'; }), totalResto = suma(resto, function (c) { return c.gastado; });
+    var pastel = resto.length > 6 ? resto.slice(0, 5).concat([{ id: 'otros', name: 'Otros', gastado: r2(suma(resto.slice(5), function (c) { return c.gastado; })) }]) : resto;
+    pastel = pastel.map(function (c) { return { id: c.id, name: c.name, gastado: c.gastado, pct: totalResto > 0 ? c.gastado / totalResto : 0 }; });
+    var llego = {};
+    tx.filter(function (m) { return m.tipo === 'ingreso'; }).forEach(function (m) { llego[m.cat] = (llego[m.cat] || 0) + (Number(m.monto) || 0); });
+    var ingresos = pres.income.map(function (i) { return { id: i.id, name: i.name, amt: i.amt || 0, llego: r2(llego[i.id] || 0) }; });
+    Object.keys(llego).forEach(function (id) { if (!pres.income.some(function (i) { return i.id === id; })) ingresos.push({ id: id, name: id, amt: 0, llego: r2(llego[id]) }); });
+
+    return { fijos: grupo(['fijos', 'subs']), variables: grupo(['var']), grandes: grandes, pastel: pastel, ingresos: ingresos,
+      planeado: planeado, gastado: gastado, quedan: r2(planeado - gastado), pct: planeado > 0 ? gastado / planeado : 0,
+      porCat: porCat, entro: entro, ahorro: ahorro, meta: meta, faltaMeta: r2(Math.max(0, meta - ahorro)),
+      fijosPendientes: fijosPendientes, pres: pres };
+  }
+
+  function dinero(n) {
+    var s = Math.round(Math.abs(n)).toLocaleString('es-MX');
+    return (n < 0 ? '−$' : '$') + s;
+  }
+
+  MT.dinero = { limpiarPresupuesto: limpiarPresupuesto, presDeMes: presDeMes, resumen: resumen, fmt: dinero };
+})(globalThis.MT = globalThis.MT || {});
+
+/* logica/brightspace */
+/* Brightspace: la tarea programada deja las entregas en la base (colección tareas, fuente "brightspace").
+   Al abrir, la app las pasa a la pestaña Tareas del Sheet: vincula las que anotaste a mano, mueve fechas y agrega las nuevas. */
+(function (MT) {
+  function norm(t) {
+    return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  }
+  function claveNum(t) { var m = /^([a-z]+(?: [a-z]+)?) (\d+)/.exec(norm(t)); return m ? m[0] : null; }
+  function mismoTitulo(a, b) {
+    var na = norm(a), nb = norm(b);
+    if (!na || !nb) return false;
+    if (na === nb || na.indexOf(nb) === 0 || nb.indexOf(na) === 0) return true;
+    var ka = claveNum(a), kb = claveNum(b);
+    return !!(ka && ka === kb);
+  }
+  function dias(a, b) { return Math.abs((MT.F.parse(a) - MT.F.parse(b)) / 864e5); }
+
+  /* Devuelve operaciones: {tipo:'actualizar', id, cambios} o {tipo:'agregar', id, fila}. Correrla dos veces no repite nada. */
+  function fusionar(hoja, base, hoy) {
+    var porUid = {}, ids = {}, usados = {}, ops = [];
+    (hoja || []).forEach(function (t) { ids[t.id] = true; if (t.bsUid) porUid[t.bsUid] = t; });
+    (base || []).filter(function (b) { return b.fuente === 'brightspace' && b.bsUid && b.fecha; })
+      .sort(function (a, b) { return a.fecha < b.fecha ? -1 : 1; })
+      .forEach(function (b) {
+        var t = porUid[b.bsUid];
+        if (t) {
+          usados[t.id] = true;
+          if (t.estado !== 'entregada' && (t.fecha !== b.fecha || t.hora !== b.hora) && b.fecha >= hoy)
+            ops.push({ tipo: 'actualizar', id: t.id, cambios: { fecha: b.fecha, hora: b.hora } });
+          return;
+        }
+        if (b.fecha < hoy || ids[b.id]) return;
+        var m = (hoja || []).filter(function (x) {
+          return !usados[x.id] && !x.bsUid && x.materiaId === b.materiaId && x.fecha && dias(x.fecha, b.fecha) <= 3 && mismoTitulo(x.titulo, b.titulo);
+        })[0];
+        if (m) {
+          usados[m.id] = true;
+          var c = { bsUid: b.bsUid, fuente: 'brightspace' };
+          if (b.url && !m.url) c.url = b.url;
+          if (b.etiqueta && !m.etiqueta) c.etiqueta = b.etiqueta;
+          if (m.estado !== 'entregada' && (m.fecha !== b.fecha || m.hora !== b.hora)) { c.fecha = b.fecha; c.hora = b.hora; }
+          ops.push({ tipo: 'actualizar', id: m.id, cambios: c });
+          return;
+        }
+        ops.push({ tipo: 'agregar', id: b.id, fila: { id: b.id, titulo: b.titulo, materiaId: b.materiaId || null, fecha: b.fecha, hora: b.hora || '23:59',
+          estado: 'pendiente', etiqueta: b.etiqueta || null, url: b.url || null, notas: null, fuente: 'brightspace', bsUid: b.bsUid,
+          entregadaEn: null, creada: b.creada || null, semanal: false } });
+      });
+    return ops;
+  }
+  MT.brightspace = { fusionar: fusionar, mismoTitulo: mismoTitulo };
+})(globalThis.MT = globalThis.MT || {});
+
+/* logica/tareas */
+/* Tareas: agrupadas por urgencia. Hecha = estado "entregada". Sin fecha nunca es vencida. */
+(function (MT) {
+  function clave(t) { return (t.fecha || '9999') + ' ' + (t.hora || '99:99'); }
+  function porFecha(a, b) { return clave(a) < clave(b) ? -1 : clave(a) > clave(b) ? 1 : 0; }
+  function ordenar(tareas, hoy) {
+    var g = { vencidas: [], hoy: [], proximas: [], sinFecha: [], hechas: [] };
+    (tareas || []).forEach(function (t) {
+      if (t.estado === 'entregada') g.hechas.push(t);
+      else if (!t.fecha) g.sinFecha.push(t);
+      else if (t.fecha < hoy) g.vencidas.push(t);
+      else if (t.fecha === hoy) g.hoy.push(t);
+      else g.proximas.push(t);
+    });
+    ['vencidas', 'hoy', 'proximas', 'sinFecha'].forEach(function (k) { g[k].sort(porFecha); });
+    g.hechas.sort(function (a, b) { return porFecha(b, a); });
+    return g;
+  }
+  function pendientes(tareas, hoy, n) {
+    var g = ordenar(tareas, hoy);
+    return g.vencidas.concat(g.hoy, g.proximas, g.sinFecha).slice(0, n);
+  }
+  MT.tareas = { ordenar: ordenar, pendientes: pendientes };
+})(globalThis.MT = globalThis.MT || {});
+
+/* logica/habitos */
+/* Hábitos: Config.plan.habits con days 1..7 (lunes..domingo); marcas en Dias.habitos = { id: true }. */
+(function (MT) {
+  function delDia(plan, iso) {
+    var d = MT.F.dow(iso);
+    return ((plan && plan.habits) || []).filter(function (h) { return (h.days || []).indexOf(d) >= 0; });
+  }
+  function marcar(marcas, id) {
+    var n = Object.assign({}, marcas || {});
+    if (n[id]) delete n[id]; else n[id] = true;
+    return n;
+  }
+  function cuadricula(plan, dias, isos) {
+    var porFecha = {};
+    (dias || []).forEach(function (d) { porFecha[d.fecha] = d.habitos || {}; });
+    return isos.map(function (iso) {
+      var hs = delDia(plan, iso);
+      if (!hs.length) return { iso: iso, valor: null };
+      var m = porFecha[iso] || {}, hechos = hs.filter(function (h) { return m[h.id]; }).length;
+      return { iso: iso, valor: hechos / hs.length };
+    });
+  }
+  var memoMarcas = typeof WeakMap === 'function' ? new WeakMap() : null;
+  /* El estado cambia de arreglo en cada cambio, así que se recalcula solo cuando hace falta. */
+  function marcas(dias) {
+    if (memoMarcas && dias && memoMarcas.has(dias)) return memoMarcas.get(dias);
+    var m = {}; (dias || []).forEach(function (d) { m[d.fecha] = d.habitos || {}; });
+    if (memoMarcas && dias) memoMarcas.set(dias, m);
+    return m;
+  }
+  function programado(hab, iso) { return (hab.days || []).indexOf(MT.F.dow(iso)) >= 0; }
+  function buscar(plan, id) { return ((plan && plan.habits) || []).filter(function (h) { return h.id === id; })[0] || null; }
+
+  /* Días programados seguidos con el hábito hecho, hacia atrás desde hoy. Hoy sin marcar no rompe la racha. */
+  function racha(plan, dias, id, hoy) {
+    var hab = buscar(plan, id); if (!hab || !(hab.days || []).length) return 0;
+    var m = marcas(dias), n = 0, iso = hoy;
+    for (var i = 0; i < 400; i++, iso = MT.F.sumarDias(iso, -1)) {
+      if (!programado(hab, iso)) continue;
+      if ((m[iso] || {})[id]) n++;
+      else if (iso !== hoy) break;
+    }
+    return n;
+  }
+  /* La semana de hoy para un hábito: hecho, falta, pendiente (hoy), futuro, o libre si ese día no toca. */
+  function semanaPorHabito(plan, dias, hab, hoy) {
+    var m = marcas(dias);
+    return MT.F.semanaDe(hoy).map(function (iso) {
+      var estado = !programado(hab, iso) ? 'libre' : iso > hoy ? 'futuro' : (m[iso] || {})[hab.id] ? 'hecho' : iso === hoy ? 'pendiente' : 'falta';
+      return { iso: iso, estado: estado };
+    });
+  }
+  /* Cumplimiento (hechos ÷ esperados) de las últimas n semanas; la actual cuenta hasta hoy. */
+  function porSemana(plan, dias, hoy, n) {
+    var lunes = MT.F.semanaDe(hoy)[0], out = [];
+    for (var k = n - 1; k >= 0; k--) {
+      var l = MT.F.sumarDias(lunes, -7 * k), isos = [];
+      for (var i = 0; i < 7; i++) { var d = MT.F.sumarDias(l, i); if (d <= hoy) isos.push(d); }
+      var esp = 0, hechos = 0;
+      cuadricula(plan, dias, isos).forEach(function (c) {
+        if (c.valor === null) return;
+        var nh = delDia(plan, c.iso).length; esp += nh; hechos += Math.round(c.valor * nh);
+      });
+      out.push({ lunes: l, valor: esp ? hechos / esp : null });
+    }
+    return out;
+  }
+  MT.habitos = { delDia: delDia, marcar: marcar, cuadricula: cuadricula, racha: racha, semanaPorHabito: semanaPorHabito, porSemana: porSemana };
+})(globalThis.MT = globalThis.MT || {});
+
+/* logica/sueno */
+/* Sueño: minutos dormidos de una fila de Dias. La captura manual gana sobre la del atajo. */
+(function (MT) {
+  function horas(dia) {
+    if (!dia) return null;
+    var a = MT.F.minutos(dia.durmioManual || dia.durmio), b = MT.F.minutos(dia.wakeManual || dia.wake);
+    if (a === null || b === null) return null;
+    var m = b - a;
+    if (m <= 0) m += 24 * 60;
+    return m;
+  }
+  function serie(dias, isos) {
+    var por = {};
+    (dias || []).forEach(function (d) { por[d.fecha] = d; });
+    return isos.map(function (iso) { return { iso: iso, min: horas(por[iso]) }; });
+  }
+  function fmt(min) {
+    if (min === null || min === undefined) return '—';
+    return Math.floor(min / 60) + ' h ' + (min % 60 < 10 ? '0' : '') + (min % 60);
+  }
+  function promedio(serie) {
+    var xs = serie.filter(function (s) { return s.min !== null; });
+    return xs.length ? Math.round(xs.reduce(function (a, s) { return a + s.min; }, 0) / xs.length) : null;
+  }
+  /* Hora promedio de dormir o despertar. Para dormir, las horas de madrugada cuentan como después de medianoche. */
+  function horaPromedio(dias, isos, cual) {
+    var set = {}, xs = [];
+    isos.forEach(function (i) { set[i] = true; });
+    (dias || []).forEach(function (d) {
+      if (!set[d.fecha] || horas(d) === null) return;
+      var m = MT.F.minutos(cual === 'dormir' ? (d.durmioManual || d.durmio) : (d.wakeManual || d.wake));
+      if (cual === 'dormir' && m < 12 * 60) m += 24 * 60;
+      xs.push(m);
+    });
+    if (!xs.length) return null;
+    var p = Math.round(xs.reduce(function (a, b) { return a + b; }, 0) / xs.length) % (24 * 60);
+    return (p < 600 ? '0' : '') + Math.floor(p / 60) + ':' + (p % 60 < 10 ? '0' : '') + (p % 60);
+  }
+  function porSemana(dias, hoy, n) {
+    var lunes = MT.F.semanaDe(hoy)[0], out = [];
+    for (var k = n - 1; k >= 0; k--) {
+      var l = MT.F.sumarDias(lunes, -7 * k), isos = [];
+      for (var i = 0; i < 7; i++) { var d = MT.F.sumarDias(l, i); if (d <= hoy) isos.push(d); }
+      out.push({ lunes: l, min: promedio(serie(dias, isos)) });
+    }
+    return out;
+  }
+  MT.sueno = { horas: horas, serie: serie, fmt: fmt, promedio: promedio, horaPromedio: horaPromedio, porSemana: porSemana };
+})(globalThis.MT = globalThis.MT || {});
+
+/* logica/libros */
+/* Libros: la cola del plan (base: config/colaLectura) más el estado de cada libro (colección libros). */
+(function (MT) {
+  function slug(t) {
+    return String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  }
+  function listas(cola, libros) {
+    var est = {};
+    (libros || []).forEach(function (b) { est[b.id] = b; });
+    var items = (cola && cola.items) || [], etapas = {}, vistos = {};
+    ((cola && cola.etapas) || []).forEach(function (e) { etapas[e.id] = e; });
+    var todos = items.map(function (it) {
+      vistos[it.id] = true;
+      var b = est[it.id] || {};
+      return Object.assign({}, it, { estado: b.estado || 'pendiente', fin: b.fin || null, inicio: b.inicio || null, etapaTitulo: (etapas[it.etapa] || {}).titulo || '' });
+    });
+    (libros || []).forEach(function (b) { if (!vistos[b.id]) todos.push(Object.assign({}, b, { etapaTitulo: '' })); });
+    var porLeer = todos.filter(function (b) { return b.estado !== 'leido'; });
+    var leidos = todos.filter(function (b) { return b.estado === 'leido'; }).sort(function (a, b) { return (b.fin || '') < (a.fin || '') ? -1 : 1; });
+    var actual = porLeer.filter(function (b) { return b.estado === 'leyendo'; })[0] || porLeer[0] || null;
+    return { porLeer: porLeer, leidos: leidos, actual: actual };
+  }
+  /* Cola con el libro al final; null si la cola no está cargada o el libro ya está (nunca se pisa el plan). */
+  function agregarACola(cola, item) {
+    if (!cola || !Array.isArray(cola.items)) return null;
+    if (cola.items.some(function (x) { return x.id === item.id; })) return null;
+    return Object.assign({}, cola, { items: cola.items.concat([item]) });
+  }
+  /* Cambios para empezar un libro: el que estaba en curso vuelve a pendiente; solo uno queda leyendo. */
+  function empezar(libros, id, hoy) {
+    var out = (libros || []).filter(function (b) { return b.estado === 'leyendo' && b.id !== id; }).map(function (b) { return { id: b.id, estado: 'pendiente' }; });
+    out.push({ id: id, estado: 'leyendo', inicio: hoy });
+    return out;
+  }
+  MT.libros = { listas: listas, slug: slug, agregarACola: agregarACola, empezar: empezar };
+})(globalThis.MT = globalThis.MT || {});
+
+/* datos/hoja */
+/* Google Sheet "Mi Tracker – datos" por el conector Google Sheets. Mismas columnas que la versión anterior:
+   los widgets y el atajo de sueño leen y escriben aquí. Las filas nunca se borran: quitar algo vacía su fila. */
+(function (MT) {
+  var HOJA = '1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ', SERVIDOR = 'Google Sheets';
+  var TABLAS = {
+    Dias: { ultima: 'I', clave: 'fecha', cols: ['fecha', 'habitos', 'durmio', 'wake', 'durmioManual', 'wakeManual', 'cerrado', 'otros', 'actualizado'], json: { habitos: 1, otros: 1 } },
+    Movimientos: { ultima: 'H', clave: 'id', cols: ['id', 'fecha', 'tipo', 'cat', 'monto', 'nota', 'modo', 'otros'], json: { otros: 1 }, num: { monto: 1 } },
+    Tareas: { ultima: 'N', clave: 'id', cols: ['id', 'titulo', 'materiaId', 'fecha', 'hora', 'estado', 'etiqueta', 'url', 'notas', 'fuente', 'bsUid', 'entregadaEn', 'creada', 'semanal'], bool: { semanal: 1 } },
+    Config: { ultima: 'B', clave: 'clave', cols: ['clave', 'json'], json: { json: 1 } }
+  };
+
+  function celda(v) { return v === null || v === undefined || v === '' ? '' : "'" + String(v); }
+  function aFila(tabla, o) {
+    var t = TABLAS[tabla];
+    return t.cols.map(function (c) {
+      var v = o[c];
+      if (t.json && t.json[c]) return v && (typeof v !== 'object' || Object.keys(v).length) ? celda(JSON.stringify(v)) : '';
+      if (t.bool && t.bool[c]) return v ? "'1" : '';
+      return celda(v);
+    });
+  }
+  function deFila(tabla, r) {
+    var t = TABLAS[tabla], o = {};
+    t.cols.forEach(function (c, i) {
+      var v = r[i] === undefined || r[i] === null ? '' : String(r[i]);
+      if (v.charAt(0) === "'") v = v.slice(1);
+      if (t.json && t.json[c]) { try { o[c] = v ? JSON.parse(v) : null; } catch (e) { o[c] = null; } }
+      else if (t.num && t.num[c]) o[c] = v === '' ? 0 : Number(v.replace(/[$,\s]/g, '')) || 0;
+      else if (t.bool && t.bool[c]) o[c] = v === '1' || v.toLowerCase() === 'true';
+      else o[c] = v === '' ? null : v;
+    });
+    return o;
+  }
+  function valores(p) {
+    if (typeof p === 'string') { try { p = JSON.parse(p); } catch (e) { p = null; } }
+    if (p && p.content && !p.values) p = p.content;
+    return p && Array.isArray(p.values) ? p.values : [];
+  }
+
+  var mcp = null, listo = null;
+  function llamar(tool, input) {
+    if (!mcp) {
+      if (!listo) return Promise.reject(new Error('sin-hoja'));
+      return listo.then(function () { if (!mcp) throw new Error('sin-hoja'); return llamar(tool, input); });
+    }
+    return mcp.callTool(SERVIDOR, tool, Object.assign({ spreadsheetId: HOJA }, input), { cache: false }).then(function (r) { return r && r.payload; });
+  }
+  function limpio(v) { return String(v === undefined || v === null ? '' : v).replace(/^'/, ''); }
+
+  function leer() {
+    var nombres = Object.keys(TABLAS), out = {};
+    return Promise.all(nombres.map(function (n) { return llamar('get_values', { range: n + '!A2:' + TABLAS[n].ultima }); })).then(function (rs) {
+      nombres.forEach(function (n, i) {
+        out[n] = [];
+        valores(rs[i]).forEach(function (r) { if (r && limpio(r[0]) !== '') out[n].push(deFila(n, r)); });
+      });
+      return out;
+    });
+  }
+
+  /* Una escritura a la vez por pestaña. cambiar(anterior|null) -> nuevo | null (vaciar) | undefined (nada). */
+  var colas = {};
+  function escribir(tabla, clave, cambiar) {
+    var t = TABLAS[tabla], prev = colas[tabla] || Promise.resolve();
+    var p = prev.catch(function () {}).then(function () {
+      return llamar('get_values', { range: tabla + '!A:' + t.ultima }).then(function (pl) {
+        var rs = valores(pl), fila = 0, i;
+        for (i = 1; i < rs.length; i++) if (rs[i] && limpio(rs[i][0]) === clave) { fila = i + 1; break; }
+        var nuevo = cambiar(fila ? deFila(tabla, rs[fila - 1]) : null);
+        if (nuevo === undefined) return;
+        if (nuevo === null) return fila ? llamar('batch_clear_values', { ranges: [tabla + '!A' + fila + ':' + t.ultima + fila] }) : undefined;
+        var vs = [aFila(tabla, nuevo)];
+        if (fila) return llamar('update_values', { range: tabla + '!A' + fila + ':' + t.ultima + fila, values: vs });
+        return llamar('append_values', { range: tabla + '!A1', values: vs });
+      });
+    });
+    colas[tabla] = p;
+    return p;
+  }
+
+  function iniciar() {
+    var c = globalThis.MT_DEMO || globalThis.claude;
+    listo = (c && c.use ? c.use('mcp') : Promise.resolve(null)).then(function (m) { mcp = m; return !!m; }, function () { return false; });
+    return listo;
+  }
+
+  MT.hojaFmt = { aFila: aFila, deFila: deFila, TABLAS: TABLAS };
+  MT.hoja = { iniciar: iniciar, leer: leer, escribir: escribir, ID: HOJA,
+    _probar: function (falso) { Object.keys(falso).forEach(function (k) { MT.hoja[k] = falso[k]; }); } };
+})(globalThis.MT = globalThis.MT || {});
+
+/* datos/cache */
+/* Copia local de lo último leído, para abrir al instante. */
+(function (MT) {
+  var CLAVE = 'mt-simple-v1';
+  MT.cache = {
+    guardar: function (datos) { try { globalThis.localStorage.setItem(CLAVE, JSON.stringify(datos)); } catch (e) {} },
+    cargar: function () { try { var s = globalThis.localStorage.getItem(CLAVE); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
+  };
+})(globalThis.MT = globalThis.MT || {});
+
+/* datos/base */
+/* Base del artifact (capacidad db): libros y la cola del plan de lectura (config/colaLectura). */
+(function (MT) {
+  var db = null;
+  function iniciar() {
+    var c = globalThis.MT_DEMO || globalThis.claude;
+    return (c && c.use ? c.use('db') : Promise.resolve(null)).then(function (d) { db = d; return !!d; }, function () { return false; });
+  }
+  function libros() {
+    if (!db) return Promise.resolve([]);
+    return db.collection('libros').get().then(function (q) {
+      return q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); });
+    });
+  }
+  function cola() {
+    if (!db) return Promise.resolve(null);
+    return db.doc('config/colaLectura').get().then(function (s) { return s.exists ? s.data() : null; });
+  }
+  function guardarLibro(libro) {
+    if (!db) return Promise.reject(new Error('sin-base'));
+    var datos = Object.assign({}, libro); delete datos.id;
+    return db.doc('libros/' + libro.id).set(datos);
+  }
+  function borrarLibro(id) { return db ? db.doc('libros/' + id).delete() : Promise.reject(new Error('sin-base')); }
+  function guardarCola(doc) { return db ? db.doc('config/colaLectura').set(doc) : Promise.reject(new Error('sin-base')); }
+  function tareasBrightspace() {
+    if (!db) return Promise.resolve([]);
+    return db.collection('tareas').get().then(function (q) {
+      return q.docs.map(function (d) { return Object.assign({ id: d.id }, d.data()); }).filter(function (t) { return t.fuente === 'brightspace'; });
+    });
+  }
+  MT.base = { iniciar: iniciar, tareasBrightspace: tareasBrightspace, libros: libros, cola: cola, guardarLibro: guardarLibro, borrarLibro: borrarLibro, guardarCola: guardarCola,
+    _probar: function (f) { Object.keys(f).forEach(function (k) { MT.base[k] = f[k]; }); } };
+})(globalThis.MT = globalThis.MT || {});
+
+/* datos/store */
+/* Estado de la app: primero la caché, luego la hoja y la base. Cada cambio se ve al instante y luego se guarda. */
+(function (MT) {
+  var subs = [];
+  var VACIO = function () { return { Dias: [], Movimientos: [], Tareas: [], Config: [], libros: [], cola: null, conexion: 'cargando' }; };
+  var S = { estado: VACIO() }, pendientes = [];
+  var CLAVES = { Dias: 'fecha', Movimientos: 'id', Tareas: 'id', Config: 'clave' };
+
+  /* Aplica a las filas recién leídas los cambios locales que aún no confirma la hoja. */
+  function conPendientes(d) {
+    var out = Object.assign({}, d);
+    pendientes.forEach(function (p) {
+      var k = CLAVES[p.tabla], filas = (out[p.tabla] || []).slice(), i, antes = null;
+      for (i = 0; i < filas.length; i++) if (filas[i][k] === p.clave) { antes = filas[i]; break; }
+      var nuevo = p.cambiar(antes ? Object.assign({}, antes) : null);
+      if (nuevo === undefined) return;
+      if (nuevo === null) { if (antes) filas.splice(i, 1); } else if (antes) filas[i] = nuevo; else filas.push(nuevo);
+      out[p.tabla] = filas;
+    });
+    return out;
+  }
+
+  function avisar() { subs.forEach(function (f) { try { f(S.estado); } catch (e) { console.error(e); } }); }
+  S.suscribir = function (f) { subs.push(f); };
+  S.parchear = function (p) { S.estado = Object.assign({}, S.estado, p); avisar(); };
+  /* La copia local se escribe una sola vez tras una ráfaga de cambios, y al salir de la app. */
+  var cacheT = 0;
+  function escribirCache() {
+    clearTimeout(cacheT); cacheT = 0;
+    var e = S.estado;
+    MT.cache.guardar({ Dias: e.Dias, Movimientos: e.Movimientos, Tareas: e.Tareas, Config: e.Config, libros: e.libros, cola: e.cola });
+  }
+  function guardarCache() { if (!cacheT) cacheT = setTimeout(escribirCache, 500); }
+  if (globalThis.addEventListener && globalThis.document) {
+    globalThis.addEventListener('pagehide', function () { if (cacheT) escribirCache(); });
+    globalThis.document.addEventListener('visibilitychange', function () { if (globalThis.document.hidden && cacheT) escribirCache(); });
+  }
+
+  S.arrancar = function () {
+    S.estado = VACIO();
+    var c = MT.cache.cargar();
+    if (c) S.parchear(Object.assign({}, c, { conexion: 'cache' }));
+    var pHoja = MT.hoja.iniciar().then(function (ok) {
+      if (!ok) { S.parchear({ conexion: c ? 'cache' : 'sin-hoja' }); return; }
+      return MT.hoja.leer().then(function (d) { S.parchear(Object.assign(conPendientes(d), { conexion: 'ok' })); },
+        function () { S.parchear({ conexion: c ? 'cache' : 'sin-hoja' }); });
+    });
+    var pBase = MT.base.iniciar().then(function (ok) {
+      if (!ok) return;
+      return Promise.all([MT.base.libros(), MT.base.cola()]).then(function (r) { S.parchear({ libros: r[0], cola: r[1] }); }, function () {});
+    });
+    return Promise.all([pHoja, pBase]).then(guardarCache);
+  };
+
+  /* Relee la hoja y la base sin vaciar lo que ya se ve. */
+  S.refrescar = function () {
+    var a = MT.hoja.leer().then(function (d) { S.parchear(Object.assign(conPendientes(d), { conexion: 'ok' })); }, function () {});
+    var b = Promise.all([MT.base.libros(), MT.base.cola()]).then(function (r) { S.parchear({ libros: r[0], cola: r[1] }); }, function () {});
+    return Promise.all([a, b]).then(guardarCache);
+  };
+
+  /* Valor de Config por clave. */
+  S.config = function (clave) {
+    var f = S.estado.Config.filter(function (r) { return r.clave === clave; })[0];
+    return f ? f.json : null;
+  };
+
+  /* Cambia una fila: local al instante, luego en la hoja. Si la hoja falla, la fila vuelve a como estaba. */
+  S.guardar = function (tabla, clave, cambiar) {
+    var k = CLAVES[tabla], filas = S.estado[tabla].slice(), i, antes = null;
+    for (i = 0; i < filas.length; i++) if (filas[i][k] === clave) { antes = filas[i]; break; }
+    var nuevo = cambiar(antes ? Object.assign({}, antes) : null);
+    if (nuevo !== undefined) {
+      if (nuevo === null) { if (antes) filas.splice(i, 1); }
+      else if (antes) filas[i] = nuevo; else filas.push(nuevo);
+      var p = {}; p[tabla] = filas; S.parchear(p); guardarCache();
+    }
+    var pend = { tabla: tabla, clave: clave, cambiar: cambiar };
+    pendientes.push(pend);
+    function quitar() { pendientes = pendientes.filter(function (x) { return x !== pend; }); }
+    return MT.hoja.escribir(tabla, clave, cambiar).then(function (r) { quitar(); return r; }, function (e) {
+      quitar();
+      if (nuevo !== undefined) {
+        var fs = S.estado[tabla].filter(function (f) { return f[k] !== clave; });
+        if (antes) fs.push(antes);
+        var q = {}; q[tabla] = fs; S.parchear(q); guardarCache();
+      }
+      throw e;
+    });
+  };
+  S.puedeEditar = function () { return S.estado.conexion === 'ok'; };
+  S.guardarCache = guardarCache;
+  MT.store = S;
+})(globalThis.MT = globalThis.MT || {});
+
+/* ui/h */
+/* h('div', {class, onclick, ...}, hijos...) -> Element. Hijos: texto, números, elementos, arreglos; null y false se saltan. */
+(function (MT) {
+  function agregar(el, c) {
+    if (c === null || c === undefined || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { agregar(el, x); }); return; }
+    el.appendChild(typeof c === 'object' && c.nodeType ? c : document.createTextNode(String(c)));
+  }
+  function h(tag, attrs) {
+    var el = document.createElement(tag), a = attrs || {}, k;
+    for (k in a) {
+      if (!Object.prototype.hasOwnProperty.call(a, k)) continue;
+      var v = a[k];
+      if (v === null || v === undefined || v === false) continue;
+      if (k.slice(0, 2) === 'on' && typeof v === 'function') el.addEventListener(k.slice(2), v);
+      else if (k === 'class') el.className = v;
+      else if (k === 'value') el.value = v;
+      else if (k === 'checked') el.checked = !!v;
+      else el.setAttribute(k, v === true ? '' : String(v));
+    }
+    for (var i = 2; i < arguments.length; i++) agregar(el, arguments[i]);
+    return el;
+  }
+  /* Círculo para marcar: aria-pressed indica si está hecho. */
+  h.check = function (hecho, etiqueta, onclick, clave) {
+    var b = h('button', { type: 'button', class: 'check' + (hecho && clave && MT.ui.esReciente(clave) ? ' boing' : ''), 'aria-pressed': hecho ? 'true' : 'false', 'aria-label': etiqueta });
+    b.addEventListener('click', function () {
+      if (!hecho) { MT.ui.chispas(b); if (clave) MT.ui.recien(clave); }
+      onclick();
+    });
+    return b;
+  };
+  h.bloque = function (titulo, extra, hijos, attrs) {
+    return h('section', Object.assign({ class: 'bloque' }, attrs || {}), titulo ? h('h2', null, titulo, extra || null) : null, hijos);
+  };
+  MT.h = h;
+})(globalThis.MT = globalThis.MT || {});
+
+/* ui/deshacer */
+/* Cambios con "Deshacer" durante 5 s. Deshacer espera a que el cambio termine de guardarse y corre una sola vez. */
+(function (MT) {
+  var DURA = 5000, actual = null, timer = null;
+
+  function caja() { return typeof document !== 'undefined' ? document.getElementById('aviso') : null; }
+  function ocultar() { var c = caja(); if (c) c.classList.remove('on'); }
+  function mostrar(texto, onDeshacer, error) {
+    var c = caja(); if (!c) return;
+    c.textContent = '';
+    c.classList.toggle('error', !!error);
+    var s = document.createElement('span'); s.textContent = texto; c.appendChild(s);
+    if (onDeshacer) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Deshacer';
+      b.addEventListener('click', function () { onDeshacer(); ocultar(); });
+      c.appendChild(b);
+    }
+    c.classList.add('on');
+  }
+
+  function aviso(texto, error) {
+    mostrar(texto, null, error);
+    clearTimeout(timer); timer = setTimeout(ocultar, 3000);
+  }
+
+  function accion(o) {
+    var vencido = false, usado = false;
+    var p = Promise.resolve().then(o.hacer);
+    var r = { listo: p.catch(function () {}) };
+    p.catch(function () { aviso('No se pudo guardar. Revisa tu conexión.', true); });
+    r.deshacer = function () {
+      if (vencido || usado) return;
+      usado = true;
+      r.listo = p.then(function () { return o.deshacer(); }).catch(function () { aviso('No se pudo deshacer.', true); });
+    };
+    if (actual) actual.vencer();
+    actual = { vencer: function () { vencido = true; } };
+    mostrar(o.texto, r.deshacer);
+    setTimeout(function () { vencido = true; if (actual && actual.r === r) ocultar(); }, DURA);
+    actual.r = r;
+    return r;
+  }
+  MT.accion = accion;
+  MT.aviso = aviso;
+})(globalThis.MT = globalThis.MT || {});
+
+/* ui/hojita */
+/* Hoja inferior para formularios. MT.hojita.abrir(titulo, construir(cerrar) -> Element). */
+(function (MT) {
+  var h = MT.h;
+  function cerrar() {
+    var c = document.getElementById('capa');
+    c.classList.remove('on');
+    setTimeout(function () { if (!c.classList.contains('on')) c.textContent = ''; }, 260);
+  }
+  function abrir(titulo, construir) {
+    var c = document.getElementById('capa');
+    c.textContent = '';
+    var hoja = h('div', { class: 'hojita', role: 'dialog', 'aria-modal': 'true', 'aria-label': titulo },
+      h('h3', null, titulo), construir(cerrar),
+      h('button', { type: 'button', class: 'link', onclick: cerrar }, 'Cancelar'));
+    c.appendChild(hoja);
+    c.onclick = function (e) { if (e.target === c) cerrar(); };
+    requestAnimationFrame(function () {
+      c.classList.add('on');
+      var f = hoja.querySelector('input,select'); if (f) f.focus();
+    });
+  }
+  function campo(etiqueta, input) { return h('label', { class: 'campo' }, h('span', null, etiqueta), input); }
+  MT.hojita = { abrir: abrir, cerrar: cerrar, campo: campo };
+})(globalThis.MT = globalThis.MT || {});
+
+/* ui/app */
+/* Navegación: 6 pestañas y Ajustes. Cada vista se pinta de nuevo cuando cambia el estado. */
+(function (MT) {
+  var h = MT.h, vistas = {}, actual = 'hoy';
+  var DEST = [['hoy', 'Hoy', 'hoy', ['hoy']], ['org', 'Organización', 'org', ['tareas', 'libros']],
+    ['bien', 'Bienestar', 'bien', ['habitos', 'sueno', 'cuerpo']], ['fin', 'Finanzas', 'fin', ['dinero', 'cabina']]];
+  var NOMBRES = { hoy: 'Hoy', tareas: 'Tareas', libros: 'Libros', habitos: 'Hábitos', sueno: 'Sueño', cuerpo: 'Cuerpo', dinero: 'Dinero', cabina: 'IBKR', ajustes: 'Ajustes' };
+  var ULTIMA = {};
+  function destDe(n) { for (var i = 0; i < DEST.length; i++) if (DEST[i][3].indexOf(n) >= 0) return DEST[i]; return DEST[0]; }
+  /* Cada destino con varios módulos lleva un selector arriba (en compu, los módulos van directo en la barra lateral). */
+  function subnav() {
+    var g = destDe(actual)[3], el = document.getElementById('subnav'), app = document.getElementById('app');
+    if (!el) { el = h('div', { id: 'subnav' }); app.parentNode.insertBefore(el, app); }
+    el.hidden = g.length < 2; if (g.length < 2) return;
+    el.className = actual === 'cabina' ? 'ancho' : '';
+    if (el.getAttribute('data-g') === g.join()) {
+      Array.prototype.forEach.call(el.querySelectorAll('button'), function (b, i) { b.setAttribute('aria-pressed', g[i] === actual ? 'true' : 'false'); });
+      return;
+    }
+    el.setAttribute('data-g', g.join()); el.textContent = '';
+    el.appendChild(h('div', { class: 'seg', role: 'group', 'aria-label': 'Sección' }, g.map(function (m) {
+      return h('button', { type: 'button', 'aria-pressed': actual === m ? 'true' : 'false', onclick: function () { MT.ir(m); } }, NOMBRES[m]);
+    })));
+  }
+
+  MT.registrar = function (nombre, v) { vistas[nombre] = v; };
+  MT.ui = MT.ui || {};
+
+  function estado() {
+    var e = MT.store.estado.conexion;
+    if (e === 'sin-hoja') return h('p', { class: 'estado' }, 'Sin conexión con tu hoja. Lo que veas puede no estar al día.');
+    if (e === 'cache') return h('p', { class: 'estado' }, 'Mostrando lo último guardado. Actualizando…');
+    return null;
+  }
+
+  function pintar() {
+    var v = vistas[actual]; if (!v) return;
+    subnav();
+    var porIr = pintar.porIr;
+    if (!porIr) document.body.classList.remove('anim');
+    pintar.porIr = false;
+    var app = document.getElementById('app'), y = window.scrollY;
+    document.body.setAttribute('data-mod', v.mod || actual);
+    var ib = document.getElementById('ibkr');
+    if (ib) ib.hidden = actual !== 'cabina';
+    app.hidden = actual === 'cabina';
+    if (actual === 'cabina') {
+      if (!pintar.ibkr) {
+        pintar.ibkr = true;
+        import('./ibkr/main.js').then(function (m) { return m.mount(ib); })
+          .catch(function (err) { pintar.ibkr = false; console.error(err); ib.textContent = 'No se pudo cargar IBKR. Cierra y vuelve a abrir esta pestaña.'; });
+      }
+      pintarTabs(); return;
+    }
+    var antes = porIr ? null : medidas(app);
+    app.textContent = '';
+    var cuerpo;
+    try { cuerpo = v.pintar(MT.store.estado); }
+    catch (err) { console.error(err); cuerpo = h('p', { class: 'vacio' }, 'Algo falló al mostrar esta pantalla.'); }
+    app.appendChild(estado() || document.createTextNode(''));
+    app.appendChild(cuerpo);
+    window.scrollTo(0, y);
+    if (antes) animarMedidas(app, antes);
+    pintarTabs();
+  }
+  /* Al repintar sin cambiar de pantalla, las barras parten de su valor anterior y se deslizan al nuevo. */
+  function medidas(app) {
+    return { a: Array.prototype.map.call(app.querySelectorAll('.barra > i'), function (e) { return e.style.width; }),
+      b: Array.prototype.map.call(app.querySelectorAll('.barras .b > i'), function (e) { return e.style.height; }) };
+  }
+  function animarMedidas(app, m) {
+    if (sinMovimiento()) return;
+    var A = app.querySelectorAll('.barra > i'), B = app.querySelectorAll('.barras .b > i'), mover = [];
+    if (A.length === m.a.length) Array.prototype.forEach.call(A, function (e, i) {
+      var fin = e.style.width; if (m.a[i] && m.a[i] !== fin) { e.style.transition = 'none'; e.style.width = m.a[i]; mover.push([e, 'width', fin]); }
+    });
+    if (B.length === m.b.length) Array.prototype.forEach.call(B, function (e, i) {
+      var fin = e.style.height; if (m.b[i] && m.b[i] !== fin) { e.style.transition = 'none'; e.style.height = m.b[i]; mover.push([e, 'height', fin]); }
+    });
+    if (!mover.length) return;
+    void app.offsetWidth;
+    mover.forEach(function (x) { x[0].style.transition = ''; x[0].style[x[1]] = x[2]; });
+  }
+  function pintarTabs() {
+    var nav = document.querySelector('.nav'), d = destDe(actual);
+    if (nav.children.length) {  /* ya está armado: solo cambia el estado, así sus transiciones corren */
+      Array.prototype.forEach.call(nav.querySelectorAll('.dest'), function (el, i) {
+        var on = DEST[i] === d; el.classList.toggle('on', on);
+        var b = el.firstChild; if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+        Array.prototype.forEach.call(el.querySelectorAll('.subs button'), function (sb) {
+          if (sb.getAttribute('data-c') === actual) sb.setAttribute('aria-current', 'page'); else sb.removeAttribute('aria-current');
+        });
+      });
+      var t0 = document.querySelector('#app .titulo'), barra0 = document.getElementById('barra');
+      if (barra0) barra0.textContent = t0 && actual !== 'cabina' ? t0.textContent : NOMBRES[actual];
+      return;
+    }
+    var marca = h('div', { class: 'marca' }); marca.innerHTML = MT.ID.logo(); marca.appendChild(document.createTextNode(MT.ID.nombre)); nav.appendChild(marca);
+    DEST.forEach(function (x) {
+      var on = x === d, b = h('button', { type: 'button', 'aria-label': x[1], 'aria-current': on ? 'page' : null, onclick: function () { MT.ir(ULTIMA[x[0]] || x[3][0]); } });
+      b.innerHTML = MT.ID.svg(x[2]) + '<span class="lb">' + x[1] + '</span>';
+      nav.appendChild(h('div', { class: 'dest' + (on ? ' on' : '') }, b, x[3].length > 1 ? h('div', { class: 'subs' }, x[3].map(function (m) {
+        return h('button', { type: 'button', 'data-c': m, 'aria-current': m === actual ? 'page' : null, onclick: function () { MT.ir(m); } }, h('i'), NOMBRES[m]);
+      })) : null));
+    });
+    var t = document.querySelector('#app .titulo'), barra = document.getElementById('barra');
+    if (barra) barra.textContent = t && actual !== 'cabina' ? t.textContent : NOMBRES[actual];
+  }
+  window.addEventListener('scroll', function () { document.body.classList.toggle('scrolled', window.scrollY > 56); }, { passive: true });
+  var animTimer = null;
+  MT.ir = function (nombre) {
+    if (!vistas[nombre]) return;
+    var cambia = nombre !== actual || !document.body.dataset.listo;
+    actual = nombre;
+    var vt = cambia && document.body.dataset.listo && document.startViewTransition && !sinMovimiento();
+    ULTIMA[destDe(nombre)[0]] = nombre;
+    if (cambia && !vt) { document.body.classList.add('anim'); clearTimeout(animTimer); animTimer = setTimeout(function () { document.body.classList.remove('anim'); }, 900); }
+    pintar.porIr = cambia;
+    if (raf) { cancelAnimationFrame(raf); clearTimeout(raf); raf = 0; }
+    function fin() { pintar(); if (cambia) { window.scrollTo(0, 0); MT.ui.contar(); document.body.dataset.listo = '1'; } }
+    if (vt) document.startViewTransition(fin); else fin();
+  };
+
+  function sinMovimiento() { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } }
+  var COLORES = ['var(--c-habitos)', 'var(--c-tareas)', 'var(--c-dinero)', 'var(--c-sueno)', 'var(--c-libros)', 'var(--c-hoy)'];
+  /* Confeti que cae por toda la pantalla. */
+  MT.ui.celebrar = function () {
+    if (sinMovimiento()) return;
+    for (var i = 0; i < 60; i++) {
+      var c = h('span', { class: 'confeti', style: 'left:' + (Math.random() * 100).toFixed(1) + 'vw;background:' + COLORES[i % COLORES.length] +
+        ';animation-duration:' + (1.4 + Math.random() * 1.4).toFixed(2) + 's;animation-delay:' + (Math.random() * .4).toFixed(2) + 's' });
+      document.body.appendChild(c);
+      setTimeout(function (x) { return function () { x.remove(); }; }(c), 3400);
+    }
+  };
+  /* Chispas que salen del elemento tocado. */
+  MT.ui.chispas = function (el) {
+    if (sinMovimiento() || !el) return;
+    var r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    for (var i = 0; i < 8; i++) {
+      var a = i / 8 * 6.283, s = h('span', { class: 'chispa', style: 'left:' + cx + 'px;top:' + cy + 'px;background:' + COLORES[i % COLORES.length] +
+        ';--x:' + Math.round(Math.cos(a) * 38) + 'px;--y:' + Math.round(Math.sin(a) * 30) + 'px' });
+      document.body.appendChild(s);
+      setTimeout(function (x) { return function () { x.remove(); }; }(s), 650);
+    }
+  };
+  /* Las cifras con data-cuenta suben corriendo desde 0 al entrar a una pantalla. */
+  MT.ui.contar = function () {
+    if (sinMovimiento()) return;
+    Array.prototype.forEach.call(document.querySelectorAll('[data-cuenta]'), function (el) {
+      var fin = Number(el.getAttribute('data-cuenta')), fmt = el.getAttribute('data-fmt'), t0 = performance.now(), dur = 700;
+      if (!isFinite(fin)) return;
+      (function paso(t) {
+        var k = Math.min(1, (t - t0) / dur), v = fin * (1 - Math.pow(1 - k, 3));
+        el.textContent = fmt === 'sueno' ? MT.sueno.fmt(Math.round(v)) : MT.dinero.fmt(v);
+        if (k < 1) requestAnimationFrame(paso); else el.textContent = fmt === 'sueno' ? MT.sueno.fmt(fin) : MT.dinero.fmt(fin);
+      })(t0);
+    });
+  };
+  /* Varios cambios seguidos (caché, hoja, base) se pintan una sola vez por cuadro. */
+  var raf = 0;
+  var retenido = 0;
+  /* Deja ver una animación de salida (p. ej. tarea hecha) antes de repintar; solo retrasa el dibujo, no el guardado. */
+  MT.ui.retener = function (ms) { if (!sinMovimiento()) retenido = Math.max(retenido, Date.now() + ms); };
+  MT.repintar = function () {
+    if (raf) return;
+    var espera = retenido - Date.now();
+    if (espera > 0) { raf = setTimeout(function () { raf = 0; MT.repintar(); }, espera); return; }
+    raf = requestAnimationFrame(function () { raf = 0; pintar(); });
+  };
+  MT.cabecera = function (titulo, sub, derecha) {
+    return h('header', { class: 'cab' }, h('div', null, h('h1', { class: 'titulo' }, titulo), sub ? h('p', { class: 'sub' }, sub) : null), derecha || null);
+  };
+  /* Barras: valores (null = sin dato), tope de la escala, línea de meta opcional {valor, texto}, etiquetas y texto de cada barra. */
+  MT.ui.barras = function (o) {
+    var tope = o.tope || 1;
+    return h('div', null,
+      h('div', { class: 'barras', role: 'img', 'aria-label': o.etiqueta },
+        o.meta ? h('div', { class: 'meta', style: 'bottom:' + (o.meta.valor / tope * 100).toFixed(1) + '%' }, h('span', null, o.meta.texto)) : null,
+        o.valores.map(function (v, i) {
+          return h('div', { class: 'b' + (o.bajo && v !== null && v < o.bajo ? ' corto' : ''), title: o.titulos ? o.titulos[i] : null,
+            onclick: o.alTocar ? function () { o.alTocar(i); } : null, style: o.alTocar ? 'cursor:pointer' : null },
+            v !== null ? h('i', { style: 'height:' + Math.max(2, Math.min(100, v / tope * 100)).toFixed(1) + '%' }) : null);
+        })),
+      h('div', { class: 'ejes', 'aria-hidden': 'true' }, o.etiquetas.map(function (t) { return h('span', null, t); })));
+  };
+  MT.ui.seg = function (opciones, actual, alElegir, etiqueta) {
+    return h('div', { class: 'seg', role: 'group', 'aria-label': etiqueta }, opciones.map(function (o) {
+      return h('button', { type: 'button', 'aria-pressed': actual === o[0] ? 'true' : 'false', onclick: function () { alElegir(o[0]); MT.repintar(); } }, o[1]);
+    }));
+  };
+  MT.ui.stats = function (pares) {
+    return h('div', { class: 'stats' }, pares.map(function (p) { return h('div', null, h('span', { class: 'k' }, p[0]), h('strong', null, p[1])); }));
+  };
+  /* Lo último que marcaste rebota al volver a pintarse. */
+  var reciente = { k: null, t: 0 };
+  MT.ui.recien = function (k) { reciente = { k: k, t: Date.now() }; };
+  MT.ui.esReciente = function (k) { return reciente.k === k && Date.now() - reciente.t < 900; };
+  MT.ui.vacio = function (t) { return h('p', { class: 'vacio' }, t); };
+})(globalThis.MT = globalThis.MT || {});
+
+/* vistas/hoy */
+/* Hoy: hábitos para marcar, tareas próximas, lo que queda de dinero, cómo dormiste y el libro actual. */
+(function (MT) {
+  var h = MT.h, F = MT.F;
+  MT.ui = MT.ui || {};
+
+  MT.ui.diaDe = function (E, iso) { return E.Dias.filter(function (d) { return d.fecha === iso; })[0] || null; };
+
+  /* Alterna un hábito de un día, con Deshacer. */
+  MT.ui.alternarHabito = function (iso, id, nombre, hecho) {
+    var cuando = MT.ui.ahora();
+    function poner(valor) {
+      return MT.store.guardar('Dias', iso, function (f) {
+        var fila = Object.assign({ fecha: iso }, f || {}), m = Object.assign({}, fila.habitos || {});
+        if (valor) m[id] = true; else delete m[id];
+        fila.habitos = m; fila.actualizado = cuando;
+        return fila;
+      });
+    }
+    var FRASES = ['¡Eso!', '¡Bien hecho!', '¡Sigue así!', '¡Vas con todo!'];
+    MT.accion({ hacer: function () { return poner(!hecho); }, deshacer: function () { return poner(hecho); },
+      texto: hecho ? 'Desmarcado: ' + nombre : FRASES[Math.floor(Math.random() * FRASES.length)] + ' ' + nombre });
+    if (!hecho) {
+      MT.ui.recien('h:' + iso + ':' + id);
+      var plan = MT.store.config('plan') || {}, d = MT.ui.diaDe(MT.store.estado, iso) || {};
+      var todos = MT.habitos.delDia(plan, iso).every(function (x) { return x.id === id || (d.habitos && d.habitos[x.id]); });
+      if (todos) { MT.ui.celebrar(); setTimeout(function () { MT.aviso('¡Hábitos del día completos! 🎉'); }, 700); }
+    }
+  };
+
+  /* Hábito como botón en relieve: todo el botón marca o desmarca. */
+  MT.ui.filaHabito = function (E, iso, hab) {
+    var d = MT.ui.diaDe(E, iso), hecho = !!(d && d.habitos && d.habitos[hab.id]), clave = 'h:' + iso + ':' + hab.id;
+    var r = MT.habitos.racha(MT.store.config('plan') || {}, E.Dias, hab.id, iso);
+    var b = h('button', { type: 'button', class: 'hb' + (hecho ? ' on' : '') + (hecho && MT.ui.esReciente(clave) ? ' llena' : ''), 'aria-pressed': hecho ? 'true' : 'false', 'data-c': 'habitos' },
+      h('span', { class: 'check' + (hecho && MT.ui.esReciente(clave) ? ' boing' : ''), 'aria-pressed': hecho ? 'true' : 'false', 'aria-hidden': 'true' }),
+      h('span', null, hab.name),
+      r > 1 ? h('span', { class: 'racha', 'aria-label': 'racha de ' + r + ' días' }, h('span', { class: 'flama', 'aria-hidden': 'true' }, '🔥'), String(r)) : null);
+    b.addEventListener('click', function () { if (!hecho) MT.ui.chispas(b.firstChild); MT.ui.alternarHabito(iso, hab.id, hab.name, hecho); });
+    return b;
+  };
+
+  function ir(n) { return function () { MT.ir(n); }; }
+  function ver(n) { return h('button', { type: 'button', class: 'mini', onclick: ir(n) }, 'Ver todo'); }
+
+  MT.registrar('hoy', { pintar: function (E) {
+    var hoy = F.hoy(), plan = MT.store.config('plan') || {};
+    var habs = MT.habitos.delDia(plan, hoy), dia = MT.ui.diaDe(E, hoy);
+    var hechos = habs.filter(function (x) { return dia && dia.habitos && dia.habitos[x.id]; }).length;
+    var tareas = MT.tareas.pendientes(E.Tareas, hoy, 3);
+    var r = MT.dinero.resumen(E.Movimientos, E.Config, F.ym(hoy));
+    var min = MT.sueno.horas(dia), meta = ((plan.targets && plan.targets.minSleepHours) || 7) * 60;
+    var lib = MT.libros.listas(E.cola, E.libros).actual;
+
+    var plan2 = plan, rachaMax = (plan2.habits || []).reduce(function (m, x) { return Math.max(m, MT.habitos.racha(plan2, E.Dias, x.id, hoy)); }, 0);
+    var tareasHoy = E.Tareas.filter(function (t) { return t.fecha === hoy; }), tareasHechas = tareasHoy.filter(function (t) { return t.estado === 'entregada'; }).length;
+    var total = habs.length + tareasHoy.length, hechasDia = hechos + tareasHechas, pDia = total ? hechasDia / total : 0;
+
+    return h('div', null,
+      h('header', { class: 'cab' },
+        h('div', null, h('h1', { class: 'titulo' }, pDia === 1 && total ? '¡Día completo!' : F.larga(hoy)),
+          h('p', { class: 'sub' }, total ? 'Llevas ' + hechasDia + ' de ' + total : 'Hoy no tienes pendientes')),
+        h('div', { class: 'contadores' },
+          h('span', { style: 'color:#FF9600', 'aria-label': 'Mejor racha: ' + rachaMax + ' días' }, h('span', { class: 'flama', 'aria-hidden': 'true' }, '🔥'), String(rachaMax)),
+          h('button', { type: 'button', class: 'icono', 'aria-label': 'Revisión semanal', onclick: function () { MT.ui.revisionSemanal(); } }, '📅'),
+          h('button', { type: 'button', class: 'icono', 'aria-label': 'Ajustes', onclick: ir('ajustes') }, '⚙'))),
+      h('div', { class: 'barra', role: 'img', 'aria-label': 'Avance del día ' + Math.round(pDia * 100) + '%', style: 'margin:-4px 0 18px;--c:#FF9600' },
+        h('i', { style: 'width:' + Math.round(pDia * 100) + '%' })),
+
+      h.bloque('Hábitos', h('span', { class: 'k' }, hechos + ' de ' + habs.length), habs.length ? habs.map(function (x) { return MT.ui.filaHabito(E, hoy, x); })
+        : MT.ui.vacio('Hoy no tienes hábitos programados.'), { 'data-c': 'habitos' }),
+
+      MT.ui.cuerpoHoy ? MT.ui.cuerpoHoy() : null,
+      h.bloque('Tareas', ver('tareas'), tareas.length ? tareas.map(function (t) { return MT.ui.filaTarea(t, hoy); })
+        : MT.ui.vacio('Nada pendiente. ¡Bien!'), { 'data-c': 'tareas' }),
+
+      h.bloque(null, null, [
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'k', style: 'color:var(--ct)' }, 'TE QUEDAN'), ver('dinero')),
+        h('p', { class: 'cifra', 'data-cuenta': r.quedan }, MT.dinero.fmt(r.quedan)),
+        h('div', { class: 'barra' + (r.pct > 1 ? ' pasado' : ''), role: 'img', 'aria-label': 'Gastado ' + Math.round(r.pct * 100) + '% del presupuesto' },
+          h('i', { style: 'width:' + Math.min(100, Math.round(r.pct * 100)) + '%' })),
+        h('p', { class: 'sub' }, MT.dinero.fmt(r.gastado) + ' de ' + MT.dinero.fmt(r.planeado) + ' gastado')
+      ], { 'data-c': 'dinero', class: 'bloque tinta' }),
+
+      h.bloque(null, null, min !== null ? [
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'k', style: 'color:var(--ct)' }, 'ANOCHE DORMISTE'), ver('sueno')),
+        h('p', { class: 'cifra', 'data-cuenta': min, 'data-fmt': 'sueno' }, MT.sueno.fmt(min)),
+        h('p', { class: 'sub' }, min >= meta ? '¡Llegaste a tu meta!' : 'Te faltaron ' + MT.sueno.fmt(meta - min) + ' para tu meta')
+      ] : [h('span', { class: 'k', style: 'color:var(--ct)' }, 'SUEÑO'), MT.ui.vacio('Todavía no llega tu sueño de anoche.'),
+        h('button', { type: 'button', class: 'btn pri', onclick: function () { MT.ui.registrarSueno(hoy); } }, 'Registrar')], { 'data-c': 'sueno', class: 'bloque tinta' }),
+
+      h.bloque(null, null, lib ? MT.ui.tarjetaLibro(lib, true) : MT.ui.vacio('Tu plan de lectura está vacío.'), { 'data-c': 'libros', class: 'bloque tinta' }));
+  } });
+})(globalThis.MT = globalThis.MT || {});
+
+/* vistas/tareas */
+/* Tareas: vencidas, hoy, próximas y sin fecha; las hechas se pliegan. */
+(function (MT) {
+  var h = MT.h, F = MT.F;
+  MT.ui = MT.ui || {};
+  MT.ui.id = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
+  MT.ui.ahora = function () { return new Date().toISOString(); };
+
+  function materias() { var m = MT.store.config('materias'); return (m && m.lista) || []; }
+  function materia(id) { return materias().filter(function (m) { return m.id === id; })[0] || null; }
+
+  /* Marca o desmarca una tarea, con Deshacer. */
+  MT.ui.alternarTarea = function (t) {
+    var hecha = t.estado !== 'entregada', cuando = MT.ui.ahora();
+    function poner(entregada) {
+      return MT.store.guardar('Tareas', t.id, function (f) {
+        if (!f) return undefined;
+        return Object.assign({}, f, { estado: entregada ? 'entregada' : 'pendiente', entregadaEn: entregada ? cuando : null });
+      });
+    }
+    MT.accion({ hacer: function () { return poner(hecha); }, deshacer: function () { return poner(!hecha); },
+      texto: hecha ? '¡Una menos! Tarea hecha' : 'Tarea pendiente otra vez' });
+  };
+
+  MT.ui.filaTarea = function (t, hoy) {
+    var m = materia(t.materiaId), vencida = t.estado !== 'entregada' && t.fecha && t.fecha < hoy;
+    var cuando = !t.fecha ? 'Sin fecha' : t.fecha === hoy ? 'Hoy' + (t.hora && t.hora !== '23:59' ? ' · ' + t.hora : '') :
+      t.fecha === F.sumarDias(hoy, 1) ? 'Mañana' : F.corta(t.fecha);
+    var fila = h('div', { class: 'fila' + (t.estado === 'entregada' ? ' hecha' : '') },
+      h.check(t.estado === 'entregada', (t.estado === 'entregada' ? 'Hecha: ' : 'Marcar como hecha: ') + t.titulo, function () {
+        if (t.estado !== 'entregada') { fila.classList.add('sale'); MT.ui.retener(380); }
+        MT.ui.alternarTarea(t);
+      }, 't:' + t.id),
+      h('span', { class: 'txt' }, h('span', { class: 't' }, t.titulo),
+        h('span', { class: 'm' + (vencida ? ' mal' : '') }, [m ? m.corto : null, vencida ? 'vencida · ' + cuando : cuando].filter(Boolean).join(' · '))));
+    return fila;
+  };
+
+  MT.ui.nuevaTarea = nueva;
+  function nueva() {
+    var hoy = F.hoy();
+    MT.hojita.abrir('Nueva tarea', function (cerrar) {
+      var tit = h('input', { type: 'text', required: true, autocomplete: 'off', placeholder: 'Qué tienes que entregar' });
+      var mat = h('select', null, h('option', { value: '' }, 'Sin materia'), materias().map(function (m) { return h('option', { value: m.id }, m.corto || m.nombre); }));
+      var fec = h('input', { type: 'date', value: F.sumarDias(hoy, 1) });
+      function guardar(e) {
+        e.preventDefault();
+        var titulo = tit.value.trim(); if (!titulo) { tit.focus(); return; }
+        var t = { id: MT.ui.id(), titulo: titulo, materiaId: mat.value || null, fecha: fec.value || null, hora: fec.value ? '23:59' : null,
+          estado: 'pendiente', fuente: 'manual', creada: MT.ui.ahora(), semanal: false };
+        cerrar();
+        MT.accion({ hacer: function () { return MT.store.guardar('Tareas', t.id, function () { return t; }); },
+          deshacer: function () { return MT.store.guardar('Tareas', t.id, function () { return null; }); }, texto: 'Tarea agregada' });
+      }
+      return h('form', { onsubmit: guardar }, MT.hojita.campo('Tarea', tit), MT.hojita.campo('Materia', mat), MT.hojita.campo('Entrega', fec),
+        h('button', { type: 'submit', class: 'btn pri ancho' }, 'Agregar tarea'));
+    });
+  }
+
+  /* Pasa al Sheet las entregas que la tarea de Brightspace dejó en la base. */
+  var sincronizando = false;
+  MT.ui.sincronizarBrightspace = function () {
+    if (sincronizando || !MT.store.puedeEditar()) return Promise.resolve();
+    sincronizando = true;
+    return MT.base.tareasBrightspace().then(function (base) {
+      var ops = MT.brightspace.fusionar(MT.store.estado.Tareas, base, F.hoy()), nuevas = ops.filter(function (o) { return o.tipo === 'agregar'; }).length;
+      return ops.reduce(function (p, o) {
+        return p.then(function () {
+          return MT.store.guardar('Tareas', o.id, o.tipo === 'agregar' ? function (f) { return f ? undefined : o.fila; }
+            : function (f) { return f ? Object.assign({}, f, o.cambios) : undefined; });
+        });
+      }, Promise.resolve()).then(function () { if (nuevas) MT.aviso(nuevas === 1 ? '1 entrega nueva de Brightspace' : nuevas + ' entregas nuevas de Brightspace'); });
+    }).catch(function () {}).then(function () { sincronizando = false; });
+  };
+
+  var verHechas = false;
+  MT.registrar('tareas', { pintar: function (E) {
+    var hoy = F.hoy(), g = MT.tareas.ordenar(E.Tareas, hoy);
+    var n = g.vencidas.length + g.hoy.length + g.proximas.length + g.sinFecha.length;
+    function grupo(titulo, xs) { return xs.length ? [h('p', { class: 'grupo' }, titulo), xs.map(function (t) { return MT.ui.filaTarea(t, hoy); })] : null; }
+    return h('div', null,
+      MT.cabecera('Tareas', n ? n + (n === 1 ? ' pendiente' : ' pendientes') : 'Nada pendiente',
+        h('button', { type: 'button', class: 'btn pri', onclick: nueva }, '+ Tarea')),
+      h.bloque(null, null, n ? [grupo('Vencidas', g.vencidas), grupo('Hoy', g.hoy), grupo('Próximas', g.proximas), grupo('Sin fecha', g.sinFecha)]
+        : MT.ui.vacio('No tienes tareas pendientes. Agrega una con “+ Tarea”.')),
+      g.hechas.length ? h('button', { type: 'button', class: 'link', 'aria-expanded': verHechas ? 'true' : 'false',
+        onclick: function () { verHechas = !verHechas; MT.repintar(); } }, (verHechas ? 'Ocultar hechas' : 'Ver hechas') + ' (' + g.hechas.length + ')') : null,
+      verHechas ? h.bloque(null, null, g.hechas.slice(0, 30).map(function (t) { return MT.ui.filaTarea(t, hoy); })) : null);
+  } });
+})(globalThis.MT = globalThis.MT || {});
+
+/* vistas/habitos */
+/* Hábitos: la lista de hoy y la cuadrícula de la semana o el mes. "Editar hábitos" cambia Config.plan.habits. */
+(function (MT) {
+  var h = MT.h, F = MT.F;
+  var INI = ['L', 'M', 'M', 'J', 'V', 'S', 'D'], sel = null;
+
+  MT.ui.cuadricula = function (plan, dias, isos, hoy, conEncabezado) {
+    var celdas = MT.habitos.cuadricula(plan, dias, isos), lead = F.dow(isos[0]) - 1, out = [];
+    if (conEncabezado) INI.forEach(function (d) { out.push(h('span', { class: 'dn', 'aria-hidden': 'true' }, d)); });
+    for (var i = 0; i < lead; i++) out.push(h('span', { class: 'd fuera' }));
+    celdas.forEach(function (c) {
+      var futuro = c.iso > hoy, cls = 'd' + (c.iso === hoy ? ' hoy' : '') + (c.valor === null ? ' nada' : '') + (c.valor > 0 && !futuro ? ' lleno' : '');
+      var txt = F.corta(c.iso) + ': ' + (futuro ? 'aún no llega' : c.valor === null ? 'sin hábitos' : Math.round(c.valor * 100) + '% hecho');
+      out.push(h('span', { class: cls, title: txt, role: 'img', 'aria-label': txt, style: futuro ? 'opacity:.35' : null },
+        !futuro && c.valor > 0 ? h('i', { style: 'opacity:' + (0.25 + 0.75 * c.valor).toFixed(2) }) : null));
+    });
+    return h('div', { class: 'cuad' }, out);
+  };
+
+  function guardarHabitos(nuevos, texto) {
+    var antes = (MT.store.config('plan') || {}).habits || [];
+    function poner(lista) {
+      return MT.store.guardar('Config', 'plan', function (f) {
+        if (!f || !f.json) return undefined;
+        return { clave: 'plan', json: Object.assign({}, f.json, { habits: lista, updatedAt: MT.ui.ahora() }) };
+      });
+    }
+    MT.accion({ hacer: function () { return poner(nuevos); }, deshacer: function () { return poner(antes); }, texto: texto });
+  }
+
+  function editar() {
+    if (!MT.store.puedeEditar()) { MT.aviso('Espera a que cargue tu hoja para editar.'); return; }
+    MT.hojita.abrir('Editar hábitos', function (cerrar) {
+      var lista = ((MT.store.config('plan') || {}).habits || []).slice(), dias = [1, 2, 3, 4, 5, 6, 7];
+      var cont = h('div');
+      function pintar() {
+        cont.textContent = '';
+        lista.forEach(function (x, i) {
+          cont.appendChild(h('div', { class: 'fila' },
+            h('span', { class: 'txt' }, h('span', { class: 't' }, x.name), h('span', { class: 'm' }, (x.days || []).map(function (d) { return INI[d - 1]; }).join(' '))),
+            h('span', { class: 'orden' },
+              h('button', { type: 'button', 'aria-label': 'Subir ' + x.name, disabled: i === 0, onclick: function () { lista.splice(i - 1, 0, lista.splice(i, 1)[0]); pintar(); } }, '↑'),
+              h('button', { type: 'button', 'aria-label': 'Bajar ' + x.name, disabled: i === lista.length - 1, onclick: function () { lista.splice(i + 1, 0, lista.splice(i, 1)[0]); pintar(); } }, '↓'),
+              h('button', { type: 'button', 'aria-label': 'Quitar ' + x.name, onclick: function () { lista.splice(i, 1); pintar(); } }, '✕'))));
+        });
+      }
+      pintar();
+      var nombre = h('input', { type: 'text', placeholder: 'Nuevo hábito', autocomplete: 'off' });
+      var sel = dias.slice();
+      var botones = h('div', { class: 'dias7', role: 'group', 'aria-label': 'Días' }, dias.map(function (d) {
+        var b = h('button', { type: 'button', 'aria-pressed': 'true', 'aria-label': F.DIA[d - 1] }, INI[d - 1]);
+        b.onclick = function () { var k = sel.indexOf(d); if (k >= 0) sel.splice(k, 1); else sel.push(d); b.setAttribute('aria-pressed', k >= 0 ? 'false' : 'true'); };
+        return b;
+      }));
+      function agregar() {
+        var n = nombre.value.trim(); if (!n || !sel.length) { nombre.focus(); return; }
+        var id = MT.libros.slug(n) || MT.ui.id();
+        while (lista.some(function (x) { return x.id === id; })) id += '-2';
+        lista.push({ id: id, name: n, days: sel.slice().sort() }); nombre.value = ''; pintar();
+      }
+      return h('div', null, cont,
+        h('p', { class: 'grupo' }, 'Agregar'), MT.hojita.campo('Nombre', nombre), botones,
+        h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'btn', onclick: agregar }, '+ Agregar')),
+        h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'btn pri ancho', onclick: function () { cerrar(); guardarHabitos(lista, 'Hábitos guardados'); } }, 'Guardar cambios')));
+    });
+  }
+
+  function semanaTabla(E, plan, hoy) {
+    var habs = (plan.habits || []);
+    if (!habs.length) return MT.ui.vacio('Aún no tienes hábitos. Agrégalos con “Editar hábitos”.');
+    var dias = F.semanaDe(hoy);
+    return h('div', { class: 'sem' },
+      h('div', { class: 'sem-f sem-enc', 'aria-hidden': 'true' }, h('span'), dias.map(function (d, i) { return h('span', { class: d === hoy ? 'hoy' : null }, INI[i]); }), h('span', null, 'racha')),
+      habs.map(function (x) {
+        var sem = MT.habitos.semanaPorHabito(plan, E.Dias, x, hoy), r = MT.habitos.racha(plan, E.Dias, x.id, hoy);
+        return h('div', { class: 'sem-f' },
+          h('span', { class: 'sem-n' }, x.name),
+          sem.map(function (c) {
+            var txt = { hecho: 'hecho', falta: 'no hecho', pendiente: 'pendiente', futuro: 'aún no llega', libre: 'no toca' }[c.estado];
+            var sp = h('span', { class: 'pt-d ' + c.estado + (c.iso === sel ? ' sel' : ''), role: 'img', 'aria-label': x.name + ', ' + F.DIA[F.dow(c.iso) - 1] + ': ' + txt, style: c.iso <= hoy ? 'cursor:pointer' : null });
+            if (c.iso <= hoy) sp.addEventListener('click', function () { sel = c.iso === hoy ? null : c.iso; MT.repintar(); });
+            return sp;
+          }),
+          h('span', { class: 'sem-r' }, r ? r + (r === 1 ? ' día' : ' días') : '—'));
+      }));
+  }
+
+  MT.registrar('habitos', { pintar: function (E) {
+    var hoy = F.hoy(), plan = MT.store.config('plan') || {}, dsel = sel && sel < hoy ? sel : hoy, habs = MT.habitos.delDia(plan, dsel);
+    var d = MT.ui.diaDe(E, dsel), hechos = habs.filter(function (x) { return d && d.habitos && d.habitos[x.id]; }).length;
+    var semanas = MT.habitos.porSemana(plan, E.Dias, hoy, 8);
+    var semActual = semanas[semanas.length - 1].valor;
+    return h('div', null,
+      MT.cabecera('Hábitos', habs.length ? hechos + ' de ' + habs.length + (dsel === hoy ? ' hoy' : ' ese día') : (dsel === hoy ? 'Hoy libre' : 'Ese día fue libre')),
+      h('div', { class: 'navdia' },
+        h('button', { type: 'button', class: 'btn', 'aria-label': 'Día anterior', onclick: function () { sel = F.sumarDias(dsel, -1); MT.repintar(); } }, '‹'),
+        h('span', { class: 'nd' }, dsel === hoy ? 'Hoy' : F.larga(dsel)),
+        h('button', { type: 'button', class: 'btn', 'aria-label': 'Día siguiente', disabled: dsel >= hoy, onclick: function () { var n = F.sumarDias(dsel, 1); sel = n >= hoy ? null : n; MT.repintar(); } }, '›')),
+      dsel !== hoy ? h('button', { type: 'button', class: 'link', style: 'margin:-6px 0 12px', onclick: function () { sel = null; MT.repintar(); } }, 'Volver a hoy') : null,
+      h.bloque(dsel === hoy ? 'Hoy' : F.corta(dsel), null, habs.length ? habs.map(function (x) { return MT.ui.filaHabito(E, dsel, x); }) : MT.ui.vacio(dsel === hoy ? 'Hoy no tienes hábitos programados.' : 'Ese día no tenías hábitos programados.')),
+      h.bloque('Esta semana', h('span', { class: 'k' }, semActual === null ? '' : Math.round(semActual * 100) + '% cumplido'), [
+        semanaTabla(E, plan, hoy),
+        h('p', { class: 'leyenda' }, h('i'), 'hecho', h('i', { class: 'lx-falta' }), 'no hecho', h('i', { class: 'lx-libre' }), 'no toca')
+      ]),
+      h.bloque(F.mesLargo(F.ym(hoy)), null, [
+        MT.ui.cuadricula(plan, E.Dias, F.diasDelMes(F.ym(hoy)), hoy, true),
+        h('p', { class: 'leyenda' }, h('i', { style: 'opacity:.3' }), 'pocos', h('i'), 'todos')
+      ]),
+      h.bloque('Últimas 8 semanas', null, MT.ui.barras({
+        etiqueta: 'Cumplimiento por semana', tope: 1, meta: null,
+        valores: semanas.map(function (w) { return w.valor; }),
+        titulos: semanas.map(function (w) { return 'Semana del ' + F.corta(w.lunes) + ': ' + (w.valor === null ? 'sin datos' : Math.round(w.valor * 100) + '%'); }),
+        etiquetas: semanas.map(function (w) { return F.corta(w.lunes); })
+      })),
+      h('button', { type: 'button', class: 'btn ancho', onclick: editar }, 'Editar hábitos'));
+  } });
+})(globalThis.MT = globalThis.MT || {});
+
+/* vistas/sueno */
+/* Sueño: barras de horas por noche (semana o mes) con la línea de tu meta. Llega del atajo; también se registra a mano. */
+(function (MT) {
+  var h = MT.h, F = MT.F, modo = 'semana';
+  var INI = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
+
+  MT.ui.registrarSueno = function (isoInicial) {
+    MT.hojita.abrir('Registrar sueño', function (cerrar) {
+      var fec = h('input', { type: 'date', value: isoInicial || F.hoy() });
+      var dor = h('input', { type: 'time', value: '23:00' }), des = h('input', { type: 'time', value: '06:30' });
+      function llenar() { var p = MT.ui.diaDe(MT.store.estado, fec.value); dor.value = (p && p.durmioManual) || '23:00'; des.value = (p && p.wakeManual) || '06:30'; }
+      fec.addEventListener('change', llenar); llenar();
+      function guardar(e) {
+        e.preventDefault();
+        if (!fec.value || !dor.value || !des.value) return;
+        var iso = fec.value, previo = MT.ui.diaDe(MT.store.estado, iso), cuando = MT.ui.ahora();
+        var antes = { durmioManual: previo ? previo.durmioManual : null, wakeManual: previo ? previo.wakeManual : null };
+        function poner(v) {
+          return MT.store.guardar('Dias', iso, function (f) {
+            return Object.assign({ fecha: iso }, f || {}, { durmioManual: v.durmioManual, wakeManual: v.wakeManual, actualizado: cuando });
+          });
+        }
+        cerrar();
+        MT.accion({ hacer: function () { return poner({ durmioManual: dor.value, wakeManual: des.value }); },
+          deshacer: function () { return poner(antes); }, texto: 'Sueño registrado' });
+      }
+      return h('form', { onsubmit: guardar },
+        MT.hojita.campo('Noche que termina el', fec), MT.hojita.campo('Me dormí', dor), MT.hojita.campo('Desperté', des),
+        h('button', { type: 'submit', class: 'btn pri ancho' }, 'Guardar'));
+    });
+  };
+
+  MT.registrar('sueno', { pintar: function (E) {
+    var hoy = F.hoy(), plan = MT.store.config('plan') || {}, meta = ((plan.targets && plan.targets.minSleepHours) || 7) * 60;
+    var isos = modo === 'semana' ? F.semanaDe(hoy) : F.diasDelMes(F.ym(hoy));
+    var serie = MT.sueno.serie(E.Dias, isos).map(function (s) { return s.iso > hoy ? { iso: s.iso, min: null } : s; });
+    var prom = MT.sueno.promedio(serie), anoche = MT.sueno.horas(MT.ui.diaDe(E, hoy));
+    var semanas = MT.sueno.porSemana(E.Dias, hoy, 8), noches = serie.filter(function (s) { return s.min !== null; });
+    var cumplidas = noches.filter(function (s) { return s.min >= meta; }).length;
+    var tope = Math.max(10 * 60, meta + 60, Math.max.apply(null, serie.map(function (s) { return s.min || 0; })));
+    var metaTxt = 'meta ' + MT.sueno.fmt(meta).replace(' h 00', ' h');
+    return h('div', null,
+      MT.cabecera('Sueño', anoche !== null ? 'Anoche ' + MT.sueno.fmt(anoche) : 'Sin registro de anoche',
+        h('button', { type: 'button', class: 'btn pri', onclick: function () { MT.ui.registrarSueno(hoy); } }, 'Registrar')),
+      h.bloque(null, null, [
+        MT.ui.seg([['semana', 'Semana'], ['mes', 'Mes']], modo, function (v) { modo = v; }, 'Periodo'),
+        h('p', { class: 'k' }, 'promedio por noche'),
+        h('p', { class: 'cifra', 'data-cuenta': prom === null ? null : prom, 'data-fmt': 'sueno' }, MT.sueno.fmt(prom)),
+        MT.ui.stats([
+          ['te duermes', MT.sueno.horaPromedio(E.Dias, isos, 'dormir') || '—'],
+          ['despiertas', MT.sueno.horaPromedio(E.Dias, isos, 'despertar') || '—'],
+          ['en tu meta', noches.length ? cumplidas + ' de ' + noches.length : '—']
+        ]),
+        MT.ui.barras({ etiqueta: 'Horas dormidas por noche', tope: tope, meta: { valor: meta, texto: metaTxt }, bajo: meta,
+          valores: serie.map(function (s) { return s.min; }),
+          alTocar: function (i) { if (isos[i] <= hoy) MT.ui.registrarSueno(isos[i]); },
+          titulos: serie.map(function (s) { return F.corta(s.iso) + ': ' + MT.sueno.fmt(s.min); }),
+          etiquetas: isos.map(function (iso) { var d = Number(iso.slice(8)); return modo === 'semana' ? INI[F.dow(iso) - 1] : (d === 1 || d % 5 === 0 ? String(d) : ''); }) }),
+        h('p', { class: 'leyenda' }, h('i'), 'llegaste a tu meta', h('i', { style: 'opacity:.4' }), 'debajo'),
+        h('p', { class: 'sub' }, 'Toca una barra para editar o registrar esa noche.')
+      ]),
+      h.bloque('Últimas 8 semanas', h('span', { class: 'k' }, 'promedio'), MT.ui.barras({
+        etiqueta: 'Promedio por semana', tope: Math.max(10 * 60, meta + 60), meta: { valor: meta, texto: metaTxt }, bajo: meta,
+        valores: semanas.map(function (w) { return w.min; }),
+        titulos: semanas.map(function (w) { return 'Semana del ' + F.corta(w.lunes) + ': ' + MT.sueno.fmt(w.min); }),
+        etiquetas: semanas.map(function (w) { return F.corta(w.lunes); }) })));
+  } });
+})(globalThis.MT = globalThis.MT || {});
+
+/* vistas/dinero */
+/* Dinero: lo que queda del presupuesto, fijos pendientes, ahorro del mes contra la meta y los movimientos. */
+(function (MT) {
+  var h = MT.h, F = MT.F, $ = function (n) { return MT.dinero.fmt(n); };
+
+  function guardarMov(m, texto, previo) {
+    MT.accion({
+      hacer: function () { return MT.store.guardar('Movimientos', m.id, function () { return m; }); },
+      deshacer: function () { return MT.store.guardar('Movimientos', m.id, function () { return previo || null; }); },
+      texto: texto
+    });
+  }
+  function borrarMov(m) {
+    MT.accion({
+      hacer: function () { return MT.store.guardar('Movimientos', m.id, function () { return null; }); },
+      deshacer: function () { return MT.store.guardar('Movimientos', m.id, function () { return m; }); },
+      texto: 'Movimiento borrado'
+    });
+  }
+
+  function nombreCat(pres, m) {
+    var lista = m.tipo === 'ingreso' ? pres.income : pres.cats;
+    var c = lista.filter(function (x) { return x.id === m.cat; })[0];
+    return c ? c.name : m.tipo === 'ahorro' ? 'Ahorro' : (m.cat || 'Sin categoría');
+  }
+
+  /* Formulario de gasto o ingreso. Con `m` edita uno existente. */
+  MT.ui.formMov = function (tipo, m) {
+    var pres = MT.dinero.presDeMes(MT.store.estado.Config, F.ym(F.hoy()));
+    var opciones = tipo === 'ingreso' ? pres.income : pres.cats.filter(function (c) { return c.g === 'var'; }).concat(pres.cats.filter(function (c) { return c.g !== 'var'; })), cat = m ? m.cat : null;
+    MT.hojita.abrir(m ? 'Editar movimiento' : tipo === 'ingreso' ? 'Nuevo ingreso' : 'Nuevo gasto', function (cerrar) {
+      var monto = h('input', { type: 'text', inputmode: 'decimal', class: 'grande', placeholder: '$0', value: m ? String(m.monto) : '' });
+      var nota = h('input', { type: 'text', placeholder: 'Opcional', value: m && m.nota ? m.nota : '', autocomplete: 'off' });
+      var fecha = h('input', { type: 'date', value: m ? m.fecha : F.hoy() });
+      var chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Categoría' });
+      function pintarChips() {
+        chips.textContent = '';
+        opciones.forEach(function (o) {
+          chips.appendChild(h('button', { type: 'button', 'aria-pressed': cat === o.id ? 'true' : 'false', onclick: function () { cat = o.id; pintarChips(); } }, o.name));
+        });
+      }
+      pintarChips();
+      function guardar(e) {
+        e.preventDefault();
+        var v = Number(String(monto.value).replace(/[$,\s]/g, ''));
+        if (!(v > 0)) { monto.focus(); return; }
+        if (!cat) { MT.aviso('Elige una categoría'); return; }
+        var nuevo = Object.assign({}, m || { id: MT.ui.id(), tipo: tipo }, { fecha: fecha.value || F.hoy(), cat: cat, monto: Math.round(v * 100) / 100, nota: nota.value.trim() || null });
+        cerrar();
+        guardarMov(nuevo, m ? 'Movimiento actualizado' : (tipo === 'ingreso' ? 'Ingreso registrado' : 'Gasto registrado'), m || null);
+      }
+      return h('form', { onsubmit: guardar },
+        MT.hojita.campo('Monto', monto), h('p', { class: 'grupo' }, 'Categoría'), chips,
+        h('div', { style: 'height:12px' }), MT.hojita.campo('Nota', nota), MT.hojita.campo('Fecha', fecha),
+        h('button', { type: 'submit', class: 'btn pri ancho' }, m ? 'Guardar cambios' : 'Registrar'),
+        m ? h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'btn ancho', onclick: function () { cerrar(); borrarMov(m); } }, 'Borrar movimiento')) : null);
+    });
+  };
+
+  var COLORES = ['var(--c-hoy)', 'var(--c-tareas)', 'var(--c-habitos)', 'var(--c-sueno)', 'var(--c-libros)', 'var(--c-dinero)'];
+  function barra(p, etiqueta, extra) {
+    return h('div', { class: 'barra' + (extra || '') + (p > 1 ? ' pasado' : p >= .8 ? ' ambar' : ''), role: 'img', 'aria-label': etiqueta },
+      h('i', { style: 'width:' + Math.min(100, Math.round(p * 100)) + '%' }));
+  }
+  /* Renglón con nombre, "$x de $y" y barra fina. Para ingresos, llegar a más no es malo. */
+  function filaBarra(nombre, valor, de, ingreso) {
+    var p = de > 0 ? valor / de : (valor > 0 ? 1 : 0), pasado = !ingreso && p > 1;
+    return h('div', { class: 'fila', style: 'display:block' },
+      h('div', { style: 'display:flex;justify-content:space-between;gap:8px' }, h('span', { class: 't' }, nombre),
+        h('span', { class: 'm' + (pasado ? ' mal' : '') }, $(valor) + (de ? ' de ' + $(de) : ''))),
+      h('div', { class: 'barra barra-fina' + (pasado ? ' pasado' : ''), role: 'img', 'aria-label': nombre + ': ' + $(valor) + (de ? ' de ' + $(de) : '') },
+        h('i', { style: 'width:' + Math.min(100, Math.round(p * 100)) + '%' })));
+  }
+  /* Gráfica de pastel (dona) con su leyenda. */
+  function dona(partes) {
+    var acc = 0, stops = partes.map(function (p, i) {
+      var a = acc; acc += p.pct * 360;
+      return COLORES[i % COLORES.length] + ' ' + a.toFixed(1) + 'deg ' + acc.toFixed(1) + 'deg';
+    });
+    var total = partes.reduce(function (a, p) { return a + p.gastado; }, 0);
+    return h('div', { class: 'dona-caja' },
+      h('div', { class: 'dona', role: 'img', 'aria-label': 'Gastos variables: ' + partes.map(function (p) { return p.name + ' ' + Math.round(p.pct * 100) + '%'; }).join(', '),
+        style: 'background:conic-gradient(' + stops.join(',') + ')' }, h('span', null, $(total))),
+      h('ul', { class: 'dona-ley' }, partes.map(function (p, i) {
+        return h('li', null, h('i', { style: 'background:' + COLORES[i % COLORES.length] }), h('span', { class: 't' }, p.name),
+          h('span', { class: 'm' }, $(p.gastado) + ' · ' + Math.round(p.pct * 100) + '%'));
+      })));
+  }
+
+  function pagar(f) {
+    guardarMov({ id: MT.ui.id(), fecha: F.hoy(), tipo: 'gasto', cat: f.id, monto: f.amt, nota: null, otros: { origen: 'pago' } }, 'Pagado: ' + f.name);
+  }
+
+  /* Todas las categorías del mes (fijos, suscripciones y variables), cada una con lo gastado contra lo presupuestado. */
+  function todasCats(r, movs) {
+    var out = [];
+    [['fijos', 'Fijos'], ['subs', 'Suscripciones'], ['var', 'Variables']].forEach(function (g) {
+      var xs = r.pres.cats.filter(function (c) { return c.g === g[0]; });
+      if (!xs.length) return;
+      out.push(h('p', { class: 'grupo' }, g[1]));
+      xs.forEach(function (c) {
+        var gastado = movs.filter(function (m) { return m.tipo === 'gasto' && m.cat === c.id; }).reduce(function (a, m) { return a + (Number(m.monto) || 0); }, 0);
+        out.push(filaBarra(c.name, gastado, c.amt));
+      });
+    });
+    return out;
+  }
+
+
+  /* ---- Historial con filtros: solo consulta, no cambia registros ni el presupuesto ---- */
+  var flt = { f: 'mes', desde: null, hasta: null, cats: [], tipo: 'todos', orden: 'rec' };
+  var FECHAS = [['hoy', 'Hoy'], ['7d', '7 días'], ['mes', 'Este mes'], ['ant', 'Mes anterior'], ['rango', 'Rango']];
+  function filtrosActivos() { return flt.cats.length + (flt.tipo !== 'todos' ? 1 : 0) + (flt.orden !== 'rec' ? 1 : 0); }
+  function limpiarFiltros() { flt = { f: 'mes', desde: null, hasta: null, cats: [], tipo: 'todos', orden: 'rec' }; }
+  function rangoFecha(hoy) {
+    var ym = F.ym(hoy), ant = F.ym(F.sumarDias(ym + '-01', -1));
+    if (flt.f === 'hoy') return [hoy, hoy];
+    if (flt.f === '7d') return [F.sumarDias(hoy, -6), hoy];
+    if (flt.f === 'ant') { var du = F.diasDelMes(ant); return [du[0], du[du.length - 1]]; }
+    if (flt.f === 'rango') {
+      var a = flt.desde || '0000-01-01', b = flt.hasta || '9999-12-31';
+      return a <= b ? [a, b] : [b, a];
+    }
+    return [ym + '-01', ym + '-31'];
+  }
+  function nombreDe(E, m) { return nombreCat(MT.dinero.presDeMes(E.Config, String(m.fecha || '').slice(0, 7) || F.ym(F.hoy())), m); }
+  function categoriasConocidas(E, hoy) {
+    var mapa = {}, pres = MT.dinero.presDeMes(E.Config, F.ym(hoy));
+    pres.cats.forEach(function (c) { mapa[c.id] = { id: c.id, name: c.name, tipo: 'gasto' }; });
+    pres.income.forEach(function (c) { mapa['i:' + c.id] = { id: c.id, name: c.name, tipo: 'ingreso' }; });
+    E.Movimientos.forEach(function (m) {
+      if (m.tipo === 'ahorro' || !m.cat) return;
+      var k = (m.tipo === 'ingreso' ? 'i:' : '') + m.cat;
+      if (!mapa[k]) mapa[k] = { id: m.cat, name: nombreDe(E, m), tipo: m.tipo === 'ingreso' ? 'ingreso' : 'gasto' };
+    });
+    return Object.keys(mapa).map(function (k) { return mapa[k]; });
+  }
+  function filtrar(E, hoy) {
+    var r = rangoFecha(hoy), a = r[0], b = r[1];
+    var xs = E.Movimientos.filter(function (m) {
+      var f = String(m.fecha || '').slice(0, 10);
+      if (f < a || f > b) return false;
+      if (flt.tipo === 'gastos' && m.tipo !== 'gasto') return false;
+      if (flt.tipo === 'ingresos' && m.tipo !== 'ingreso') return false;
+      if (flt.cats.length && (m.tipo === 'ahorro' || flt.cats.indexOf(m.tipo + ':' + m.cat) < 0)) return false;
+      return true;
+    });
+    var cmp = { rec: function (x, y) { return x.fecha < y.fecha ? 1 : x.fecha > y.fecha ? -1 : 0; },
+      ant: function (x, y) { return x.fecha < y.fecha ? -1 : x.fecha > y.fecha ? 1 : 0; },
+      may: function (x, y) { return (Number(y.monto) || 0) - (Number(x.monto) || 0); },
+      men: function (x, y) { return (Number(x.monto) || 0) - (Number(y.monto) || 0); } }[flt.orden];
+    return xs.sort(cmp);
+  }
+  function chipsFecha() {
+    return h('div', { class: 'chips', role: 'group', 'aria-label': 'Fecha' }, FECHAS.map(function (o) {
+      return h('button', { type: 'button', 'aria-pressed': flt.f === o[0] ? 'true' : 'false', onclick: function () { flt.f = o[0]; MT.repintar(); } }, o[1]);
+    }));
+  }
+  function hojaFiltros(E, hoy) {
+    var cats = categoriasConocidas(E, hoy);
+    MT.hojita.abrir('Filtros', function (cerrar) {
+      var cont = h('div');
+      function pintarHoja() {
+        cont.textContent = '';
+        function grupo(titulo, ops, clave) {
+          cont.appendChild(h('p', { class: 'grupo' }, titulo));
+          cont.appendChild(h('div', { class: 'chips', role: 'group', 'aria-label': titulo }, ops.map(function (o) {
+            return h('button', { type: 'button', 'aria-pressed': flt[clave] === o[0] ? 'true' : 'false', onclick: function () { flt[clave] = o[0]; pintarHoja(); MT.repintar(); } }, o[1]);
+          })));
+        }
+        grupo('Tipo', [['todos', 'Ambos'], ['gastos', 'Gastos'], ['ingresos', 'Ingresos']], 'tipo');
+        grupo('Orden', [['rec', 'Más recientes'], ['ant', 'Más antiguos'], ['may', 'Mayor importe'], ['men', 'Menor importe']], 'orden');
+        [['gasto', 'Categorías de gasto'], ['ingreso', 'Categorías de ingreso']].forEach(function (g) {
+          var xs = cats.filter(function (c) { return c.tipo === g[0]; }); if (!xs.length) return;
+          cont.appendChild(h('p', { class: 'grupo' }, g[1]));
+          cont.appendChild(h('div', { class: 'chips', role: 'group', 'aria-label': g[1] }, xs.map(function (c) {
+            var k = g[0] + ':' + c.id, on = flt.cats.indexOf(k) >= 0;
+            return h('button', { type: 'button', 'aria-pressed': on ? 'true' : 'false', onclick: function () {
+              var i = flt.cats.indexOf(k); if (i >= 0) flt.cats.splice(i, 1); else flt.cats.push(k);
+              pintarHoja(); MT.repintar();
+            } }, c.name);
+          })));
+        });
+        cont.appendChild(h('div', { class: 'acciones', style: 'margin-top:14px' },
+          h('button', { type: 'button', class: 'btn', onclick: function () { limpiarFiltros(); pintarHoja(); MT.repintar(); } }, 'Limpiar todo'),
+          h('button', { type: 'button', class: 'btn pri', onclick: cerrar }, 'Listo')));
+      }
+      pintarHoja();
+      return cont;
+    });
+  }
+  function historial(E, hoy) {
+    var xs = filtrar(E, hoy), cats = categoriasConocidas(E, hoy), n = filtrosActivos();
+    var gasto = 0, ingreso = 0;
+    xs.forEach(function (m) { var v = Number(m.monto) || 0; if (m.tipo === 'gasto') gasto += v; else if (m.tipo === 'ingreso') ingreso += v; });
+    var MAX = 150, vistos = xs.slice(0, MAX), hayCambios = n > 0 || flt.f !== 'mes';
+    function nombreFiltro(k) {
+      var c = cats.filter(function (x) { return x.tipo + ':' + x.id === k; })[0]; return c ? c.name : k;
+    }
+    var rango = flt.f === 'rango' ? h('div', { class: 'fechas' },
+      MT.hojita.campo('Desde', h('input', { type: 'date', value: flt.desde || '', onchange: function (e) { flt.desde = e.target.value || null; MT.repintar(); } })),
+      MT.hojita.campo('Hasta', h('input', { type: 'date', value: flt.hasta || '', onchange: function (e) { flt.hasta = e.target.value || null; MT.repintar(); } }))) : null;
+    return h.bloque('Movimientos', h('span', { class: 'k' }, String(xs.length)), [
+      chipsFecha(), rango,
+      h('div', { class: 'filtros-fila' },
+        h('button', { type: 'button', class: 'btn', onclick: function () { hojaFiltros(E, hoy); } }, 'Filtros', n ? h('span', { class: 'insignia', 'aria-label': n + ' filtros activos' }, String(n)) : null),
+        hayCambios ? h('button', { type: 'button', class: 'link', onclick: function () { limpiarFiltros(); MT.repintar(); } }, 'Limpiar filtros') : null),
+      flt.cats.length ? h('div', { class: 'chips activos' }, flt.cats.map(function (k) {
+        return h('button', { type: 'button', 'aria-pressed': 'true', 'aria-label': 'Quitar ' + nombreFiltro(k), onclick: function () { flt.cats.splice(flt.cats.indexOf(k), 1); MT.repintar(); } }, nombreFiltro(k) + ' ✕');
+      })) : null,
+      h('div', { class: 'resumen-filtro', role: 'status' },
+        h('span', { class: 'k' }, 'Resultado de la búsqueda · no cambia tu presupuesto'),
+        h('p', null, xs.length + (xs.length === 1 ? ' movimiento' : ' movimientos') + (gasto || ingreso ? ' · ' : ''),
+          gasto ? h('strong', null, 'Gastos ' + $(gasto)) : null, gasto && ingreso ? ' · ' : '', ingreso ? h('strong', { style: 'color:var(--c-habitos)' }, 'Ingresos ' + $(ingreso)) : null)),
+      xs.length ? vistos.map(function (m) {
+        var signo = m.tipo === 'ingreso' ? '+' : m.tipo === 'ahorro' ? '' : '−';
+        return h('button', { type: 'button', class: 'fila toca', onclick: function () { if (m.tipo !== 'ahorro') MT.ui.formMov(m.tipo, m); } },
+          h('span', { class: 'txt' }, h('span', { class: 't' }, nombreDe(E, m)), h('span', { class: 'm' }, F.corta(m.fecha) + (m.nota ? ' · ' + m.nota : '') + (m.tipo === 'ahorro' ? ' · apartado' : ''))),
+          h('span', { class: 'monto', style: m.tipo === 'ingreso' ? 'color:var(--c-habitos)' : null }, signo + $(m.monto)));
+      }) : MT.ui.vacio(hayCambios ? 'Nada coincide con estos filtros.' : 'Aún no hay movimientos este mes.'),
+      xs.length > MAX ? h('p', { class: 'sub' }, 'Mostrando los primeros ' + MAX + ' de ' + xs.length + '. Afina los filtros para ver el resto.') : null
+    ]);
+  }
+  /* Gasto de los últimos meses, solo si hay al menos dos con datos. */
+  function gastoPorMes(E, hoy) {
+    var ym = F.ym(hoy), meses = [], i, y = Number(ym.slice(0, 4)), mo = Number(ym.slice(5, 7));
+    for (i = 5; i >= 0; i--) { var t = new Date(Date.UTC(y, mo - 1 - i, 1)); meses.push(t.getUTCFullYear() + '-' + String(t.getUTCMonth() + 1).padStart(2, '0')); }
+    var tot = meses.map(function (k) {
+      return E.Movimientos.filter(function (m) { return m.tipo === 'gasto' && String(m.fecha || '').slice(0, 7) === k; }).reduce(function (a, m) { return a + (Number(m.monto) || 0); }, 0);
+    });
+    if (tot.filter(function (v) { return v > 0; }).length < 2) return null;
+    var dia = Number(hoy.slice(8, 10)), ant = meses[4];
+    var hastaHoy = function (k, lim) { return E.Movimientos.filter(function (m) { return m.tipo === 'gasto' && String(m.fecha || '').slice(0, 7) === k && Number(String(m.fecha).slice(8, 10)) <= lim; }).reduce(function (a, m) { return a + (Number(m.monto) || 0); }, 0); };
+    var esteHasta = hastaHoy(ym, dia), antHasta = hastaHoy(ant, dia), dif = esteHasta - antHasta;
+    return h.bloque('Gasto por mes', null, [
+      MT.ui.barras({ valores: tot.map(function (v) { return v > 0 ? v : null; }), tope: Math.max.apply(null, tot) || 1, etiqueta: 'Gasto de los últimos 6 meses',
+        etiquetas: meses.map(function (k) { return F.MES[Number(k.slice(5, 7)) - 1]; }), titulos: tot.map(function (v, j) { return F.MES[Number(meses[j].slice(5, 7)) - 1] + ': ' + $(v); }) }),
+      antHasta > 0 ? h('p', { class: 'sub' }, 'Al día ' + dia + ': ' + $(esteHasta) + ' este mes contra ' + $(antHasta) + ' el mes pasado (' + (dif > 0 ? '+' : dif < 0 ? '−' : '') + $(Math.abs(dif)) + ').') : null
+    ], { 'data-c': 'dinero' });
+  }
+
+  MT.registrar('dinero', { pintar: function (E) {
+    var hoy = F.hoy(), ym = F.ym(hoy), r = MT.dinero.resumen(E.Movimientos, E.Config, ym);
+    var movs = E.Movimientos.filter(function (m) { return String(m.fecha || '').slice(0, 7) === ym; })
+      .sort(function (a, b) { return a.fecha < b.fecha ? 1 : a.fecha > b.fecha ? -1 : 0; });
+    var pctAhorro = r.meta > 0 ? Math.max(0, Math.min(1, r.ahorro / r.meta)) : 0;
+
+    return h('div', null,
+      MT.cabecera('Dinero', F.mesLargo(ym)),
+      h('div', { class: 'acciones', style: 'margin:0 0 16px' },
+        h('button', { type: 'button', class: 'btn pri', onclick: function () { MT.ui.formMov('gasto'); } }, '+ Gasto'),
+        h('button', { type: 'button', class: 'btn', onclick: function () { MT.ui.formMov('ingreso'); } }, '+ Ingreso')),
+
+      h.bloque(null, null, [
+        h('p', { class: 'k', style: 'color:var(--ct)' }, 'TE QUEDAN DE TU PRESUPUESTO'),
+        h('p', { class: 'cifra', 'data-cuenta': r.quedan }, $(r.quedan)),
+        barra(r.pct, 'Gastado ' + Math.round(r.pct * 100) + '% del presupuesto'),
+        h('p', { class: 'sub' }, $(r.gastado) + ' de ' + $(r.planeado) + ' gastado'),
+        h('div', { style: 'margin-top:10px' }, [['Fijos', r.fijos], ['Variables', r.variables]].map(function (g) { return filaBarra(g[0], g[1].gastado, g[1].planeado); }))
+      ], { class: 'bloque tinta' }),
+
+      r.grandes.length ? h.bloque('Fijos grandes', null, r.grandes.map(function (g) {
+        return h('div', { class: 'fila' }, h('span', { class: 'txt' }, h('span', { class: 't' }, g.name), h('span', { class: 'm' }, g.gastado ? 'Pagado' : 'Pendiente')),
+          h('span', { class: 'monto' }, $(g.gastado || g.amt)));
+      })) : null,
+
+      h.bloque('Variables por categoría', null, r.pastel.length ? dona(r.pastel) : MT.ui.vacio('Aún no hay gastos variables este mes.')),
+
+      h.bloque('Todas las categorías', h('span', { class: 'k' }, $(r.gastado) + ' de ' + $(r.planeado)), todasCats(r, movs)),
+
+      r.fijosPendientes.length ? h.bloque('Fijos pendientes', h('span', { class: 'k' }, $(r.fijosPendientes.reduce(function (a, f) { return a + f.amt; }, 0))),
+        r.fijosPendientes.map(function (f) {
+          return h('div', { class: 'fila' }, h('span', { class: 'txt' }, h('span', { class: 't' }, f.name), h('span', { class: 'm' }, $(f.amt))),
+            h('button', { type: 'button', class: 'btn', onclick: function () { pagar(f); }, 'aria-label': 'Pagar ' + f.name + ' ' + $(f.amt) }, 'Pagar'));
+        })) : null,
+
+      h.bloque('Ingresos', h('span', { class: 'k' }, $(r.entro) + ' de ' + $(r.ingresos.reduce(function (a, i) { return a + i.amt; }, 0))),
+        r.ingresos.filter(function (i) { return i.amt || i.llego; }).map(function (i) { return filaBarra(i.name, i.llego, i.amt, true); }), { 'data-c': 'habitos' }),
+
+      h.bloque('Ahorro del mes', null, [
+        h('p', { class: 'cifra', 'data-cuenta': r.ahorro }, $(r.ahorro)),
+        h('div', { class: 'barra', role: 'img', 'aria-label': 'Ahorro ' + Math.round(pctAhorro * 100) + '% de tu meta' },
+          h('i', { style: 'width:' + Math.round(pctAhorro * 100) + '%' })),
+        h('p', { class: 'sub' }, 'Tu meta es ' + $(r.meta) + '. ' + (r.faltaMeta > 0 ? 'Vas ' + $(r.faltaMeta) + ' abajo.' : 'Ya llegaste.')),
+        h('p', { class: 'sub' }, 'Entró ' + $(r.entro) + ' · gastaste ' + $(r.gastado))
+      ], { 'data-c': 'habitos', class: 'bloque tinta' }),
+
+      gastoPorMes(E, hoy),
+      historial(E, hoy),
+
+      h('button', { type: 'button', class: 'btn ancho', onclick: function () { MT.ui.editarPresupuesto(); } }, 'Editar presupuesto'));
+  } });
+})(globalThis.MT = globalThis.MT || {});
+
+/* vistas/presupuesto */
+/* Editor del presupuesto y limpieza única: "Ahorro para inversión" pasa a ser la meta e "Imprevistos" un gasto normal. */
+(function (MT) {
+  var h = MT.h, F = MT.F, $ = function (n) { return MT.dinero.fmt(n); };
+  var GRUPOS = [['fijos', 'Fijos'], ['subs', 'Suscripciones'], ['var', 'Variables']];
+
+  /* Antes de cambiar el vigente, congela como pres:AAAA-MM los meses anteriores con movimientos y sin copia. */
+  function congelarAnteriores(vigente) {
+    var E = MT.store.estado, actual = F.ym(F.hoy()), meses = {};
+    E.Movimientos.forEach(function (m) { var ym = String(m.fecha || '').slice(0, 7); if (ym && ym < actual) meses[ym] = true; });
+    return Object.keys(meses).sort().reduce(function (p, ym) {
+      if (MT.store.config('pres:' + ym)) return p;
+      return p.then(function () { return MT.store.guardar('Config', 'pres:' + ym, function (f) { return f ? undefined : { clave: 'pres:' + ym, json: vigente }; }); });
+    }, Promise.resolve());
+  }
+
+  MT.ui.editarPresupuesto = function () {
+    if (!MT.store.puedeEditar()) { MT.aviso('Espera a que cargue tu hoja para editar.'); return; }
+    var vigente = MT.dinero.limpiarPresupuesto(MT.store.config('presupuesto'));
+    MT.hojita.abrir('Presupuesto', function (cerrar) {
+      var cats = vigente.cats.map(function (c) { return Object.assign({}, c); }), income = vigente.income.map(function (c) { return Object.assign({}, c); });
+      var metaTxt = h('p', { class: 'sub' });
+      function suma(xs) { return xs.reduce(function (a, x) { return a + (Number(x.amt) || 0); }, 0); }
+      function actualizar() { metaTxt.textContent = 'Gastos ' + $(suma(cats)) + ' · ingresos ' + $(suma(income)) + ' · meta de ahorro ' + $(suma(income) - suma(cats)); }
+      function fila(x) {
+        var inp = h('input', { type: 'text', inputmode: 'decimal', value: String(x.amt || 0), 'aria-label': x.name, style: 'width:110px;text-align:right' });
+        inp.addEventListener('input', function () { x.amt = Number(inp.value.replace(/[$,\s]/g, '')) || 0; actualizar(); });
+        return h('label', { class: 'fila' }, h('span', { class: 'txt' }, h('span', { class: 't' }, x.name)), inp);
+      }
+      actualizar();
+      function guardar() {
+        var nuevo = Object.assign({}, vigente, { cats: cats, income: income });
+        cerrar();
+        MT.accion({
+          hacer: function () {
+            return congelarAnteriores(vigente).then(function () {
+              return MT.store.guardar('Config', 'presupuesto', function () { return { clave: 'presupuesto', json: nuevo }; });
+            });
+          },
+          deshacer: function () { return MT.store.guardar('Config', 'presupuesto', function () { return { clave: 'presupuesto', json: vigente }; }); },
+          texto: 'Presupuesto guardado'
+        });
+      }
+      return h('div', null, metaTxt,
+        GRUPOS.map(function (g) {
+          var xs = cats.filter(function (c) { return c.g === g[0]; });
+          return xs.length ? [h('p', { class: 'grupo' }, g[1]), xs.map(fila)] : null;
+        }),
+        h('p', { class: 'grupo' }, 'Ingresos planeados'), income.map(fila),
+        h('div', { class: 'acciones' }, h('button', { type: 'button', class: 'btn pri ancho', onclick: guardar }, 'Guardar presupuesto')));
+    });
+  };
+
+  /* Limpieza única del presupuesto vigente y de los congelados. Solo escribe lo que aún tiene la categoría de ahorro. */
+  MT.ui.migrarPresupuesto = function () {
+    var E = MT.store.estado;
+    if (E.conexion !== 'ok') return Promise.resolve();
+    var sucios = E.Config.filter(function (r) {
+      return (r.clave === 'presupuesto' || /^pres:\d{4}-\d{2}$/.test(r.clave)) && r.json && (r.json.cats || []).some(function (c) { return c.g === 'ahorro'; });
+    });
+    return sucios.reduce(function (p, r) {
+      return p.then(function () { return MT.store.guardar('Config', r.clave, function (f) { return f ? { clave: r.clave, json: MT.dinero.limpiarPresupuesto(f.json) } : undefined; }); });
+    }, Promise.resolve()).catch(function () {});
+  };
+})(globalThis.MT = globalThis.MT || {});
+
+/* vistas/libros */
+/* Libros: por leer (en el orden del plan) y leídos. "Terminé" pasa un libro a leídos. */
+(function (MT) {
+  var h = MT.h, F = MT.F;
+
+  function ponerLibro(id, doc) {
+    var libros = MT.store.estado.libros.filter(function (b) { return b.id !== id; });
+    if (doc) libros.push(Object.assign({ id: id }, doc));
+    MT.store.parchear({ libros: libros }); MT.store.guardarCache();
+    return doc ? MT.base.guardarLibro(Object.assign({ id: id }, doc)) : MT.base.borrarLibro(id);
+  }
+
+  MT.ui.marcarLibro = function (lib, leido) {
+    var previo = MT.store.estado.libros.filter(function (b) { return b.id === lib.id; })[0] || null;
+    var base = previo ? Object.assign({}, previo) : { titulo: lib.titulo, autor: lib.autor || '', creado: MT.ui.ahora() };
+    delete base.id;
+    var nuevo = Object.assign({}, base, leido ? { estado: 'leido', fin: F.hoy() } : { estado: 'pendiente', fin: null });
+    var antes = previo ? Object.assign({}, previo) : null; if (antes) delete antes.id;
+    MT.accion({ hacer: function () { return ponerLibro(lib.id, nuevo); }, deshacer: function () { return ponerLibro(lib.id, antes); },
+      texto: leido ? '¡Terminaste ' + lib.titulo + '!' : lib.titulo + ' vuelve a por leer' });
+    if (leido) MT.ui.celebrar();
+  };
+  MT.ui.terminarLibro = function (lib) { MT.ui.marcarLibro(lib, true); };
+
+  /* Marca un libro como el que estás leyendo; el anterior en curso vuelve a por leer. */
+  MT.ui.empezarLibro = function (lib) {
+    var E = MT.store.estado, cambios = MT.libros.empezar(E.libros, lib.id, F.hoy());
+    var antes = cambios.map(function (c) { var b = E.libros.filter(function (x) { return x.id === c.id; })[0]; return b ? Object.assign({}, b) : null; });
+    function aplicar(lista) {
+      return lista.reduce(function (p, par) {
+        return p.then(function () {
+          var doc = par.doc; if (doc) { doc = Object.assign({}, doc); delete doc.id; }
+          return ponerLibro(par.id, doc);
+        });
+      }, Promise.resolve());
+    }
+    var nuevos = cambios.map(function (c, i) {
+      var base = antes[i] || { titulo: lib.titulo, autor: lib.autor || '', creado: MT.ui.ahora() };
+      return { id: c.id, doc: Object.assign({}, base, c) };
+    });
+    var viejos = cambios.map(function (c, i) { return { id: c.id, doc: antes[i] }; });
+    MT.accion({ hacer: function () { return aplicar(nuevos); }, deshacer: function () { return aplicar(viejos); }, texto: 'Empezaste ' + lib.titulo });
+  };
+
+  function agregar() {
+    MT.hojita.abrir('Nuevo libro', function (cerrar) {
+      var tit = h('input', { type: 'text', autocomplete: 'off', placeholder: 'Título' });
+      var aut = h('input', { type: 'text', autocomplete: 'off', placeholder: 'Opcional' });
+      function guardar(e) {
+        e.preventDefault();
+        var t = tit.value.trim(); if (!t) { tit.focus(); return; }
+        var cola = MT.store.estado.cola, id = MT.libros.slug(t) || MT.ui.id();
+        if (!cola) { MT.aviso('Tu plan de lectura aún no carga. Intenta en un momento.'); return; }
+        var nueva = MT.libros.agregarACola(cola, { id: id, titulo: t, autor: aut.value.trim(), etapa: '' });
+        if (!nueva) { MT.aviso('Ese libro ya está en tu plan'); return; }
+        cerrar();
+        function poner(c) { MT.store.parchear({ cola: c }); MT.store.guardarCache(); return MT.base.guardarCola(c); }
+        MT.accion({ hacer: function () { return poner(nueva); }, deshacer: function () { return poner(cola); }, texto: 'Libro agregado' });
+      }
+      return h('form', { onsubmit: guardar }, MT.hojita.campo('Título', tit), MT.hojita.campo('Autor', aut),
+        h('button', { type: 'submit', class: 'btn pri ancho' }, 'Agregar al final'));
+    });
+  }
+
+  function fila(b, leido) {
+    return h('div', { class: 'fila' + (leido ? ' hecha' : '') },
+      h.check(leido, (leido ? 'Leído: ' : 'Terminé: ') + b.titulo, function () { MT.ui.marcarLibro(b, !leido); }, 'l:' + b.id),
+      h('span', { class: 'txt' }, h('span', { class: 't' }, b.titulo),
+        h('span', { class: 'm' }, [b.autor, leido && b.fin ? F.corta(b.fin) : null].filter(Boolean).join(' · '))),
+      leido ? null : h('button', { type: 'button', class: 'mini-btn', onclick: function () { MT.ui.empezarLibro(b); }, 'aria-label': 'Empezar ' + b.titulo }, 'Empezar'));
+  }
+  MT.ui.tarjetaLibro = function (b, conEnlace) {
+    var leyendo = b.estado === 'leyendo';
+    var desde = leyendo && b.inicio ? 'Desde el ' + F.corta(b.inicio) : null;
+    return h('div', { class: 'libro-ahora' },
+      h('p', { class: 'k', style: 'color:var(--ct)' }, leyendo ? 'LEYENDO AHORA' : 'SIGUE EN TU PLAN'),
+      h('p', { class: 'libro-t' }, b.titulo),
+      h('p', { class: 'sub' }, [b.autor, desde].filter(Boolean).join(' · ')),
+      h('div', { class: 'acciones' },
+        leyendo ? h('button', { type: 'button', class: 'btn pri', onclick: function () { MT.ui.terminarLibro(b); } }, 'Terminé')
+          : h('button', { type: 'button', class: 'btn pri', onclick: function () { MT.ui.empezarLibro(b); } }, 'Empezar'),
+        conEnlace ? h('button', { type: 'button', class: 'btn', onclick: function () { MT.ir('libros'); } }, 'Ver plan') : null));
+  };
+
+  MT.registrar('cabina', { mod: 'cabina', pintar: function () { return h('div'); } });
+
+  var abiertas = null;
+  MT.registrar('libros', { pintar: function (E) {
+    var l = MT.libros.listas(E.cola, E.libros), orden = [], porGrupo = {};
+    l.porLeer.filter(function (b) { return !l.actual || b.id !== l.actual.id || b.estado !== 'leyendo'; }).forEach(function (b) {
+      var g = b.etapaTitulo || 'Agregados';
+      if (!porGrupo[g]) { porGrupo[g] = []; orden.push(g); }
+      porGrupo[g].push(b);
+    });
+    /* Cada etapa es una lista desplegable; la primera empieza abierta y se recuerda cuáles abriste. */
+    if (abiertas === null) { abiertas = {}; if (orden[0]) abiertas[orden[0]] = true; }
+    var grupos = orden.map(function (g) {
+      var d = h('details', { class: 'etapa', open: !!abiertas[g] },
+        h('summary', null, h('span', { class: 'et-t' }, g), h('span', { class: 'et-n' }, porGrupo[g].length + ' por leer'), h('span', { class: 'et-f', 'aria-hidden': 'true' })),
+        h('div', { class: 'et-c' }, porGrupo[g].map(function (b) { return fila(b, false); })));
+      d.addEventListener('toggle', function () { abiertas[g] = d.open; });
+      return d;
+    });
+    return h('div', null,
+      MT.cabecera('Libros', l.leidos.length + (l.leidos.length === 1 ? ' leído' : ' leídos') + ' · ' + l.porLeer.length + ' por leer',
+        h('button', { type: 'button', class: 'btn pri', onclick: agregar }, '+ Libro')),
+      l.actual ? h.bloque(null, null, MT.ui.tarjetaLibro(l.actual, false), { class: 'bloque tinta' }) : null,
+      h.bloque('Por leer', null, l.porLeer.length ? grupos : MT.ui.vacio('No hay libros por leer. Agrega uno con “+ Libro”.')),
+      h.bloque('Leídos', null, l.leidos.length ? l.leidos.map(function (b) { return fila(b, true); }) : MT.ui.vacio('Aún no terminas ninguno.')));
+  } });
+})(globalThis.MT = globalThis.MT || {});
+
+/* vistas/ajustes */
+/* Ajustes: tema y meta de sueño. */
+(function (MT) {
+  var h = MT.h;
+  function tema() { try { return localStorage.getItem('mt-tema') || 'sistema'; } catch (e) { return 'sistema'; } }
+  function ponerTema(t) {
+    try { localStorage.setItem('mt-tema', t); } catch (e) {}
+    var r = document.documentElement;
+    if (t === 'claro') r.setAttribute('data-theme', 'light'); else if (t === 'oscuro') r.setAttribute('data-theme', 'dark'); else r.removeAttribute('data-theme');
+    MT.repintar();
+  }
+  function guardarMeta(horas) {
+    MT.store.guardar('Config', 'plan', function (f) {
+      if (!f || !f.json) return undefined;
+      var plan = Object.assign({}, f.json, { targets: Object.assign({}, f.json.targets || {}, { minSleepHours: horas }) });
+      return { clave: 'plan', json: plan };
+    }).then(function () { MT.aviso('Meta de sueño guardada'); }, function () {});
+  }
+  MT.registrar('ajustes', { mod: 'hoy', pintar: function () {
+    var plan = MT.store.config('plan') || {}, meta = (plan.targets && plan.targets.minSleepHours) || 7, t = tema();
+    return h('div', null,
+      MT.cabecera('Ajustes', null, h('button', { type: 'button', class: 'icono', 'aria-label': 'Volver a Hoy', onclick: function () { MT.ir('hoy'); } }, '←')),
+      h.bloque('Tema', null, h('div', { class: 'seg', role: 'group', 'aria-label': 'Tema' },
+        [['sistema', 'Sistema'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(function (o) {
+          return h('button', { type: 'button', 'aria-pressed': t === o[0] ? 'true' : 'false', onclick: function () { ponerTema(o[0]); } }, o[1]);
+        }))),
+      h.bloque('Meta de sueño', null, [
+        h('div', { class: 'seg', role: 'group', 'aria-label': 'Horas por noche' }, [6, 6.5, 7, 7.5, 8].map(function (n) {
+          return h('button', { type: 'button', 'aria-pressed': meta === n ? 'true' : 'false', onclick: function () { guardarMeta(n); } }, String(n).replace('.5', '½') + ' h');
+        }))
+      ]));
+  } });
+})(globalThis.MT = globalThis.MT || {});
+
+/* ui/semana */
+/* Revisión semanal (desde Hoy) y captura rápida (botón +). Solo leen lo que ya existe; no guardan nada propio. */
+(function (MT) {
+  if (typeof document === 'undefined') return;
+  var h = MT.h, F = MT.F, $ = function (n) { return MT.dinero.fmt(n); };
+
+  function dato(titulo, estado, lineas) {
+    return h('div', { class: 'rev-fila' },
+      h('div', { class: 'rev-cab' }, h('strong', null, titulo), h('span', { class: 'rev-est ' + estado[0] }, estado[1])),
+      lineas.map(function (l) { return h('p', { class: 'sub' }, l); }));
+  }
+  function calcular(E, lunes, hoy) {
+    var dias = F.semanaDe(lunes), pasados = dias.filter(function (d) { return d <= hoy; }), plan = MT.store.config('plan') || {};
+    var enCurso = dias[6] >= hoy, out = [];
+    var esp = 0, hec = 0, ejEsp = 0, ejHec = 0, ejId = null;
+    (plan.habits || []).forEach(function (x) { if (/ejercicio|gym|entren|correr|deporte/i.test(x.name || '')) ejId = ejId || x.id; });
+    pasados.forEach(function (iso) {
+      var d = MT.ui.diaDe(E, iso);
+      MT.habitos.delDia(plan, iso).forEach(function (x) {
+        esp++; var ok = !!(d && d.habitos && d.habitos[x.id]); if (ok) hec++;
+        if (x.id === ejId) { ejEsp++; if (ok) ejHec++; }
+      });
+    });
+    var nota = enCurso ? ' (semana en curso, ' + pasados.length + ' de 7 días)' : '';
+    out.push(esp ? dato('Hábitos', [enCurso ? 'parcial' : 'real', enCurso ? 'En curso' : 'Completo'], [hec + ' de ' + esp + ' hechos · ' + Math.round(hec / esp * 100) + '%' + nota])
+      : dato('Hábitos', ['falta', 'Sin datos'], ['No hay hábitos programados en estos días.']));
+    var serie = MT.sueno.serie(E.Dias, pasados), reg = serie.filter(function (x) { return x.min !== null; });
+    if (!reg.length) out.push(dato('Sueño', ['falta', 'Sin datos'], ['No registraste noches en esta semana.']));
+    else {
+      var meta = ((plan.targets && plan.targets.minSleepHours) || 7) * 60, prom = MT.sueno.promedio(serie);
+      out.push(dato('Sueño', [reg.length < pasados.length ? 'parcial' : 'real', reg.length < pasados.length ? 'Incompleto' : 'Completo'],
+        ['Promedio ' + MT.sueno.fmt(prom) + ' · ' + reg.length + ' de ' + pasados.length + ' noches registradas',
+         reg.filter(function (x) { return x.min >= meta; }).length + ' noches en la meta']));
+    }
+    var gastos = E.Movimientos.filter(function (m) { return m.tipo === 'gasto' && m.fecha >= dias[0] && m.fecha <= dias[6]; });
+    var tot = gastos.reduce(function (a, m) { return a + (Number(m.monto) || 0); }, 0);
+    var ant = F.semanaDe(F.sumarDias(lunes, -7)), totAnt = E.Movimientos.filter(function (m) { return m.tipo === 'gasto' && m.fecha >= ant[0] && m.fecha <= ant[6]; })
+      .reduce(function (a, m) { return a + (Number(m.monto) || 0); }, 0);
+    out.push(gastos.length ? dato('Gastos', [enCurso ? 'parcial' : 'real', enCurso ? 'En curso' : 'Completo'],
+      [$(tot) + ' en ' + gastos.length + (gastos.length === 1 ? ' gasto' : ' gastos'), totAnt > 0 ? 'Semana anterior: ' + $(totAnt) : 'Sin gastos la semana anterior para comparar.'])
+      : dato('Gastos', ['falta', 'Sin datos'], ['No hay gastos registrados en esta semana.']));
+    var hechas = E.Tareas.filter(function (t) { return t.estado === 'entregada' && String(t.entregadaEn || '').slice(0, 10) >= dias[0] && String(t.entregadaEn || '').slice(0, 10) <= dias[6]; }).length;
+    var vence = E.Tareas.filter(function (t) { return t.estado !== 'entregada' && t.fecha && t.fecha >= dias[0] && t.fecha <= dias[6] && t.fecha < hoy; }).length;
+    out.push(hechas || vence ? dato('Tareas', ['real', 'Con datos'], [hechas + (hechas === 1 ? ' entregada' : ' entregadas'), vence ? vence + (vence === 1 ? ' venció sin entregar' : ' vencieron sin entregar') : 'Ninguna vencida sin entregar'])
+      : dato('Tareas', ['falta', 'Sin datos'], ['No hay entregas ni vencimientos en esta semana.']));
+    out.push(ejId ? (ejEsp ? dato('Ejercicio', [enCurso ? 'parcial' : 'real', enCurso ? 'En curso' : 'Completo'], [ejHec + ' de ' + ejEsp + ' días con ejercicio hecho (según tu hábito)'])
+      : dato('Ejercicio', ['falta', 'Sin datos'], ['Tu hábito de ejercicio no estaba programado esta semana.']))
+      : dato('Ejercicio', ['falta', 'Sin datos'], ['No hay un hábito de ejercicio; las sesiones de Cuerpo no se guardan como historial.']));
+    return out;
+  }
+  var semana = null;
+  MT.ui.revisionSemanal = function () {
+    var hoy = F.hoy(), lunes = semana || F.semanaDe(hoy)[0];
+    MT.hojita.abrir('Revisión semanal', function (cerrar) {
+      var cont = h('div');
+      function pintar() {
+        var E = MT.store.estado, dias = F.semanaDe(lunes), esActual = dias[0] === F.semanaDe(hoy)[0];
+        cont.textContent = '';
+        cont.appendChild(h('div', { class: 'rev-nav' },
+          h('button', { type: 'button', class: 'icono', 'aria-label': 'Semana anterior', onclick: function () { lunes = F.sumarDias(lunes, -7); semana = lunes; pintar(); } }, '‹'),
+          h('p', { class: 'rev-sem' }, F.corta(dias[0]) + ' – ' + F.corta(dias[6]) + (esActual ? ' · esta semana' : '')),
+          h('button', { type: 'button', class: 'icono', 'aria-label': 'Semana siguiente', disabled: esActual ? true : null, onclick: function () { lunes = F.sumarDias(lunes, 7); semana = lunes; pintar(); } }, '›')));
+        calcular(E, lunes, hoy).forEach(function (n) { cont.appendChild(n); });
+      }
+      pintar();
+      return cont;
+    });
+  };
+
+  /* Captura rápida: abre los formularios que ya existen. */
+  var fab = document.getElementById('fab');
+  if (!fab) return;
+  fab.hidden = false;
+  function abrirDespues(f) { MT.hojita.cerrar(); setTimeout(f, 240); }
+  fab.addEventListener('click', function () {
+    MT.hojita.abrir('Captura rápida', function () {
+      return h('div', { class: 'captura' }, [
+        ['Nuevo gasto', 'dinero', function () { MT.ui.formMov('gasto'); }],
+        ['Nueva tarea', 'tareas', function () { MT.ui.nuevaTarea(); }],
+        ['Registrar sueño', 'sueno', function () { MT.ui.registrarSueno(F.hoy()); }]
+      ].map(function (a) {
+        return h('button', { type: 'button', class: 'btn ancho', 'data-c': a[1], onclick: function () { abrirDespues(a[2]); } }, a[0]);
+      }));
+    });
+  });
+})(globalThis.MT = globalThis.MT || {});
+
+/* ui/inicio */
+/* Arranque: pinta Hoy con lo guardado y se actualiza al llegar la hoja. Relee al volver a la app. */
+(function (MT) {
+  if (typeof document === 'undefined') return;
+  MT.store.suscribir(function () { MT.repintar(); });
+  MT.ir('hoy');
+  import('./cuerpo/main.js').then(function () { MT.repintar(); }, function (e) { try { console.error(e); } catch (x) {} });
+  MT.store.arrancar().then(function () { return MT.ui.migrarPresupuesto(); }).then(function () { return MT.ui.sincronizarBrightspace(); });
+  var ultimo = Date.now();
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && Date.now() - ultimo > 30000) { ultimo = Date.now(); MT.store.refrescar().then(function () { return MT.ui.sincronizarBrightspace(); }); }
+  });
+})(globalThis.MT = globalThis.MT || {});
+</script>
+<script>
+/* ui/mosaico */
+/* Acomoda las tarjetas en columnas independientes (tipo mosaico). Cada tarjeta cae debajo de la anterior de su columna,
+   así no quedan huecos entre renglones y lo que se abre solo estira su propia columna. */
+(function () {
+  var app = document.getElementById('app');
+  if (!app) return;
+  var GAP = 16, MINW = 320, MAXC = 4, ocupado = false, obs = null;
+
+  function cuantas(w) { return Math.max(1, Math.min(MAXC, Math.floor((w + GAP) / (MINW + GAP)))); }
+  function esTarjeta(n) { return n.nodeType === 1 && n.classList.contains('bloque'); }
+  function esMos(n) { return n.nodeType === 1 && n.classList.contains('mos'); }
+
+  function armar(cont) {
+    var directos = Array.prototype.slice.call(cont.children);
+    var orig = cont.__mos;
+    var ajeno = !orig || directos.some(function (n) { return !esMos(n) && orig.indexOf(n) < 0; });
+    if (ajeno) orig = directos.filter(function (n) { return !esMos(n); });
+    cont.__mos = orig;
+
+    /* Primero todo vuelve a su lugar, en orden, para poder repartir de cero (por ejemplo al cambiar el ancho). */
+    orig.forEach(function (n) { cont.appendChild(n); });
+    Array.prototype.slice.call(cont.children).forEach(function (n) { if (esMos(n)) cont.removeChild(n); });
+    cont.classList.remove('mosed');
+
+    var cols = cuantas(cont.clientWidth);
+    if (cols < 2) return;
+
+    var corridas = [], cur = [];
+    orig.forEach(function (n) {
+      if (esTarjeta(n)) cur.push(n);
+      else { if (cur.length) corridas.push(cur); cur = []; }
+    });
+    if (cur.length) corridas.push(cur);
+
+    var hizo = false;
+    corridas.forEach(function (run) {
+      if (run.length < 2) return;
+      var mos = document.createElement('div'), cs = [], i;
+      mos.className = 'mos';
+      for (i = 0; i < cols; i++) { var c = document.createElement('div'); c.className = 'mos-c'; mos.appendChild(c); cs.push(c); }
+      cont.insertBefore(mos, run[0]);
+      run.forEach(function (card) {
+        var mejor = cs[0];
+        cs.forEach(function (c) { if (c.offsetHeight < mejor.offsetHeight) mejor = c; });
+        mejor.appendChild(card);
+      });
+      hizo = true;
+    });
+    if (hizo) cont.classList.add('mosed');
+  }
+
+  function todo() {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      var conts = Array.prototype.slice.call(app.children).filter(function (n) { return n.tagName === 'DIV'; });
+      Array.prototype.slice.call(app.querySelectorAll('.cx-grid')).forEach(function (g) { conts.push(g); });
+      conts.forEach(armar);
+    } catch (e) { try { console.error(e); } catch (x) {} }
+    ocupado = false;
+    if (obs) obs.takeRecords();
+  }
+
+  if (typeof MutationObserver === 'function') {
+    obs = new MutationObserver(function () { todo(); });
+    obs.observe(app, { childList: true });
+  }
+  var t = 0;
+  window.addEventListener('resize', function () { clearTimeout(t); t = setTimeout(todo, 120); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(todo);
+  todo();
+  globalThis.MT = globalThis.MT || {};
+  MT.mosaico = todo;
+})();
+</script>
+</body>
+</html>
+
+</body></html>
