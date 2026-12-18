@@ -1,7 +1,6 @@
 import { DEFAULTS, validateSettings } from './settings.js';
 import { loadAccount, keepPrevious, loadFicha, createFichaSession, pinModel } from './load.js';
 import { posicionesModel, renderPosiciones } from './view-posiciones.js';
-import { parseResearch } from './research.js';
 import { parseNews } from './news.js';
 import { openStore } from './store.js';
 import { createSaver, singleFlight, createProposalSession } from './state.js';
@@ -19,14 +18,13 @@ let root = null;
 const $ = id => root.querySelector(`#ibkr-${id}`);
 const state = {
   ready: false, loading: true, mcp: null, sample: null, store: null,
-  settings: structuredClone(DEFAULTS), diary: null, researchDoc: undefined, newsDoc: undefined, account: null,
+  settings: structuredClone(DEFAULTS), diary: null, newsDoc: undefined, account: null,
   view: 'cuenta', period: '1Y',
   amountRaw: '', unreachable: [], plannedAt: null, proposing: false, choosing: null, limitsMessage: null,
 };
 const notices = new Map();
 
-const research = () => parseResearch(state.researchDoc, new Date());
-const model = () => cuentaModel(state.account, state.settings, research().reviews, new Date());
+const model = () => cuentaModel(state.account, state.settings, new Date());
 
 function notice(key, text) {
   if (text) notices.set(key, text); else notices.delete(key);
@@ -97,7 +95,7 @@ async function explorerFor() {
 // ---- Estrategia ----
 const plans = createProposalSession(async (amountMxn, description) => {
   const a = state.account;
-  const { instruments } = research();
+  const instruments = [];
   const [quotes, explorer] = await Promise.all([fetchPlanQuotes(state.mcp, instruments), explorerFor()]);
   const result = await proposePlans(state.sample, {
     amountMxn, description, instruments, quotes, explorer, diary: state.diary ?? [], settings: state.settings,
@@ -110,7 +108,7 @@ const plans = createProposalSession(async (amountMxn, description) => {
 }, () => drawStrategy());
 
 const syncAmount = createAmountSync(plans);
-const strategy = () => estrategiaModel(state.account, state.settings, research(), state.diary, new Date());
+const strategy = () => estrategiaModel(state.account, state.settings, state.diary, new Date());
 
 // Todas las órdenes de un plan juntas; cada borrador creado se anota en el diario al momento.
 const batch = createBatchSession({
@@ -248,9 +246,6 @@ export async function mount(host) {
     catch { notice('db', 'No pude leer tus ajustes; no se guardarán cambios en esta visita.'); }
     try { state.diary = await store.loadDiary(); }
     catch { notice('diary', 'No pude leer tu diario.'); }
-    store.watchResearch(
-      doc => { state.researchDoc = doc; notice('research', null); },
-      () => notice('research', 'No pude leer la investigación.'));
     store.watchNews(
       doc => { state.newsDoc = doc; notice('news', null); },
       () => notice('news', 'No pude leer las noticias.'));

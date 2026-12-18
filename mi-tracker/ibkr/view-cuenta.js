@@ -39,7 +39,7 @@ function curve(account) {
   }));
 }
 
-export function cuentaModel(account, settings, reviews, now) {
+export function cuentaModel(account, settings, now) {
   const last = settings.lastFx ? { ...settings.lastFx, stale: true } : null;
   const fx = account?.balances?.fx ?? last;
   const usd = account?.summary?.netUsd ?? null;

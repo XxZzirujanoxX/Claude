@@ -52,7 +52,6 @@ export function buildPlanPrompt(c) {
     `Metas: ${settings.goals || 'sin capturar'}.`,
     held,
     c.watchSymbols?.length ? `Sigo en mis watchlists: ${c.watchSymbols.join(', ')}.` : '',
-    '', 'LISTA INVESTIGADA:', ...instruments.map(i => JSON.stringify(i)),
     '', 'PRECIO POR UNIDAD:', ...instruments.filter(i => prices[i.symbol]).map(i => `${i.symbol}: ${prices[i.symbol]} USD ≈ ${round2(prices[i.symbol] * mxnPerUsd)} MXN`),
     '', 'DATOS DE MERCADO DE IBKR:', ...quotes.filter(q => q.data).map(q => `${q.symbol}: ${JSON.stringify(q.data)}`),
     '', 'NOTICIAS VIGENTES:', ...(c.news ?? []).filter(n => !n.old).map(n => `- ${n.title}. ${n.meaning}`),
@@ -66,9 +65,9 @@ export function buildPlanPrompt(c) {
       ? 'Mi cuenta compra fracciones de acción: en cada línea escribe el monto en "mxn"; la cantidad la calcula el programa con el precio de arriba. Que ninguna línea sea menor que 1 USD.'
       : 'En acciones y ETFs usa solo acciones enteras (campo "shares"); el monto lo calcula el programa con el precio de arriba. En cripto y opciones compradas usa "mxn".',
     ...(c.exploring
-      ? [`La LISTA INVESTIGADA es solo un punto de partida: busca también en IBKR con las herramientas otras acciones y ETFs que encajen con lo que pido y con mi portafolio${c.fractions ? '' : ' (que sí alcancen con mi efectivo)'}, e inclúyelos si mejoran un plan. Pide varias consultas en la misma ronda.`,
-        'Un instrumento que no esté en la lista solo vale si pediste su ver_precio; decláralo en "nuevos": [{"symbol":"","kind":"etf o stock","why":"","risk":"","exit":""}]. Los nuevos no pueden ser apalancados, inversos ni cripto.']
-      : ['Usa SOLO instrumentos de la LISTA INVESTIGADA.']),
+      ? [`Busca en IBKR con las herramientas acciones y ETFs que encajen con lo que pido y con mi portafolio${c.fractions ? '' : ' (que sí alcancen con mi efectivo)'}, e inclúyelos si mejoran un plan. Pide varias consultas en la misma ronda.`,
+        'Un instrumento solo vale si pediste su ver_precio; decláralo en "nuevos": [{"symbol":"","kind":"etf o stock","why":"","risk":"","exit":""}]. Los nuevos no pueden ser apalancados, inversos ni cripto.']
+      : []),
     `Cada plan recomienda su mezcla ETF/acciones y su máximo por acción y lo justifica. Punto de partida: ${pct(settings.targetEtf)}/${pct(settings.targetStock)} y máximo ${pct(settings.stockLimit)}.`,
     `Los complementos (kind "complement") nunca son lo principal: máximo ${pct(settings.complementCap)} del monto por plan, y solo si valen la pena. Nunca propongas futuros ni venta de opciones.`,
     'Cada acción de empresa (ya tenida más nueva) no puede superar el máximo del plan sobre lo invertido más el monto.',
@@ -153,7 +152,7 @@ export async function proposePlans(sample, ctx) {
   const prices = Object.fromEntries(ctx.quotes.filter(q => q.price > 0).map(q => [q.symbol, q.price]));
   const instruments = ctx.instruments.filter(i => prices[i.symbol]);
   const { explorer } = ctx;
-  if (!instruments.length && !explorer) return stop('Ningún instrumento investigado tiene precio de IBKR en este momento.');
+  if (!instruments.length && !explorer) return stop('Claude no puede buscar instrumentos en IBKR en este momento. Inténtalo de nuevo.');
   const { fractions } = ctx.settings;
   const unreachable = fractions ? [] : instruments.filter(i => !isManual(i) && prices[i.symbol] * ctx.mxnPerUsd > ctx.amountMxn)
     .map(i => ({ symbol: i.symbol, mxn: round2(prices[i.symbol] * ctx.mxnPerUsd) }));

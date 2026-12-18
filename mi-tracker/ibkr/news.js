@@ -2,7 +2,6 @@ const STALE_MS = 8 * 24 * 3600e3; // se actualizan cada lunes
 
 export const safeUrl = url => typeof url === 'string' && url.startsWith('https://') ? url : null;
 
-export const isOlder = (iso, now) => isOld(iso, now);
 const isOld = (iso, now) => { const t = Date.parse(iso); return !Number.isFinite(t) || now - t > STALE_MS; };
 const text = v => typeof v === 'string' && v.trim() !== '';
 

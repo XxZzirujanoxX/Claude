@@ -3,7 +3,7 @@ import { SERVER } from './load.js';
 import { parseConnections, parseEarnings } from './ibkr.js';
 
 const FIELDS = ['last', 'cumulative_perf_ytd', 'cumulative_perf_1y', 'cumulative_perf_5y', 'misc_statistics', 'dividend_yield'];
-// Apalancados, inversos y cripto solo entran por la investigación, donde se verifica qué son.
+// Apalancados, inversos y cripto no se aceptan entre los instrumentos que Claude encuentra.
 const BLOCKED = /\b[23]X\b|\bULTRA|\bBULL\b|\bBEAR\b|INVERSE|\bSHORT\b|LEVERAG|\bDAILY\b|BITCOIN|ETHER|CRYPTO|\bBTC\b/i;
 const LOOKS_ETF = /\bETF|\bFUND\b|ISHARES|VANGUARD|SPDR|INVESCO|SCHWAB|VANECK|GLOBAL X/i;
 const text = v => typeof v === 'string' && v.trim() !== '';
@@ -99,8 +99,8 @@ export function createExplorer(mcp, now) {
   return { tools, found };
 }
 
-export function newInstruments(list, found, researched) {
-  const known = new Set(researched.map(i => i.symbol));
+export function newInstruments(list, found, existing) {
+  const known = new Set(existing.map(i => i.symbol));
   const result = [];
   for (const n of Array.isArray(list) ? list : []) {
     const f = found.get(n?.symbol);

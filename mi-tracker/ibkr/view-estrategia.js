@@ -1,25 +1,21 @@
 // Tablero Estrategia: pedir planes, elegir uno y mandar sus órdenes juntas con una confirmación.
 import { h, money, number, when } from './dom.js';
 import { sectionNotes } from './view-cuenta.js';
-import { COMPLEMENTS } from './research.js';
 import { orderDraft } from './orders.js';
 import { pendingLines, batchModel } from './batch.js';
 
 export const PLAN_NAMES = { recomendado: '★ Recomendado', tranquilo: 'Más tranquilo', arriesgado: 'Más arriesgado' };
 const finite = v => typeof v === 'number' && Number.isFinite(v);
 
-export function estrategiaModel(account, settings, research, diary, now) {
+export function estrategiaModel(account, settings, diary, now) {
   const usd = account?.summary?.cashUsd;
   const fx = account?.balances?.fx ?? (settings.lastFx ? { ...settings.lastFx, stale: true } : null);
   const cash = finite(usd) && fx?.mxnPerUsd > 0 ? { usd, mxn: Math.max(0, Math.floor(usd * fx.mxnPerUsd * 100) / 100) } : null;
-  const n = research.instruments.length;
   return {
     cash, fx,
     cashNote: !cash ? 'No pude leer tu efectivo en IBKR. Toca Actualizar.'
       : cash.mxn > 0 ? `Equivale a ${money(cash.usd, 'USD')}. El fondo de Nu nunca entra.`
         : 'No hay efectivo disponible. Cuando deposites en IBKR aparecerá aquí.',
-    researchText: n ? `Investigación semanal: ${n} ${n === 1 ? 'instrumento' : 'instrumentos'}, del ${research.updatedAt?.slice(0, 10) ?? 'sin fecha'}${research.stale ? ' (tiene más de 8 días)' : ''}.`
-      : 'Todavía no hay investigación semanal: Claude buscará en IBKR.',
     limitNote: account && !account.positions ? 'No pude interpretar tus posiciones: los límites solo se comprueban sobre el dinero nuevo.' : null,
     // Solo mientras le falte algo por enviar.
     chosen: pendingLines(diary?.[0]).length ? diary[0] : null,
@@ -84,8 +80,7 @@ function planLine(l) {
     h('ul', { class: 'data' }, i.data.map(d => h('li', null, `${d.label}: ${d.value} (${d.date ?? 'sin fecha'}) `, d.url && link(d.url, 'Fuente')))),
     field('Riesgo', l.risk),
     field('Cambiaría de opinión si', l.exit),
-    i.fromExplore && h('p', { class: 'warn' }, 'Encontrado hoy en IBKR, sin investigación web.'),
-    i.kind === 'complement' && h('p', { class: 'warn' }, `Complemento. ${COMPLEMENTS[i.subtype]} No he comprobado que tu cuenta tenga permiso.`),
+    i.fromExplore && h('p', { class: 'warn' }, 'Encontrado hoy en IBKR.'),
     l.manual && empty('No admite borrador: si lo quieres, se hace a mano en IBKR.'));
 }
 
@@ -178,7 +173,6 @@ function build(el, ui) {
       h('p', { class: 'big', id: 'cash' }), h('p', { class: 'muted', id: 'cash-note' }),
       h('label', { for: 'description' }, '¿Qué buscas hoy?'), description,
       h('label', { for: 'amount' }, 'Monto a usar, en pesos (vacío = todo)'), h('div', { class: 'inline' }, amount),
-      h('p', { class: 'muted', id: 'research-text' }),
       h('button', { type: 'button', id: 'propose', onClick: () => ui.onPropose() }, 'Hazme una estrategia'),
       empty('Usa tu plan de Claude y puede tardar un par de minutos. Son propuestas, no garantías.'),
       h('p', { role: 'status', id: 'plan-status' }),
@@ -196,7 +190,6 @@ export function renderEstrategia(el, m, ui) {
   const s = ui.session.state;
   find('cash').textContent = m.cash ? money(m.cash.mxn, 'MXN') : 'Sin dato';
   find('cash-note').textContent = m.cashNote;
-  find('research-text').textContent = m.researchText;
   const amount = planAmount(ui.amountRaw, m.cash?.mxn);
   find('propose').disabled = s.busy || !ui.canAsk || ui.loading || amount.value === null;
   find('plan-status').textContent = s.busy ? 'Claude está revisando tu cuenta, consultando IBKR y armando tres planes…'

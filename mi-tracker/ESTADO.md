@@ -38,5 +38,5 @@ Evolución del original: Nunito, colores vivos por área, tarjetas con relieve, 
 ## 3.2 cierre
 - Cuerpo: del Menú se abre la receta de cada platillo; cada receta dice en qué días está en tu menú. Súper/tienda/restablecer auditados sin cambios.
 - IBKR: auditado con servidor simulado (lectura, ficha, planes, confirmación, borradores, duplicados, errores). Sin cambios de código.
-- Hallazgo sin implementar: `reviews` de la investigación se leen pero ninguna vista las muestra (mostrarlas sería función nueva).
 - Brightspace: fusión idempotente y sin duplicados (simulado).
+- Se eliminó la investigación semanal de la app (lectura de `research/latest`, lista investigada y revisiones). Los planes de Estrategia usan solo instrumentos que Claude encuentra en IBKR. El tope de complementos sigue como ajuste guardado.

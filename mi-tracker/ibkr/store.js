@@ -18,8 +18,5 @@ export function openStore(db, userId) {
     watchNews(cb, onError) {
       return db.doc('news/latest').onSnapshot(snap => cb(snap.exists ? snap.data() : undefined), onError);
     },
-    watchResearch(cb, onError) {
-      return db.doc('research/latest').onSnapshot(snap => cb(snap.exists ? snap.data() : undefined), onError);
-    },
   };
 }
