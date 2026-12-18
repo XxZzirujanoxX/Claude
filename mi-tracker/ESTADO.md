@@ -5,7 +5,7 @@ Versión publicada: 1797560824-ac52.
 ## Dirección actual (2.ª ronda)
 Evolución del original: Nunito, colores vivos por área, tarjetas con relieve, banners por área, botones que se hunden. Liquid Glass SOLO en lo flotante: barra inferior, selector de módulos (#subnav), barra superior compacta (#barra), aviso con Deshacer y hoja inferior. Sin mascota ni ilustraciones nuevas.
 - `css/sistema.css` = CSS original + `identidad.css` original + bloque "Navegación nueva y Liquid Glass" al final (tokens --gl-*).
-- `js/identidad.js`: NOMBRE (Tavia, único lugar), logo, íconos de navegación.
+- `js/identidad.js`: NOMBRE (Trakiti, único lugar), logo, íconos de navegación.
 - Navegación: Hoy / Organización (Tareas, Libros) / Bienestar (Hábitos, Sueño, Cuerpo) / Finanzas (Dinero, IBKR). Rutas internas sin cambio. Barra lateral sólida desde 1024 px.
 - Cambios de JS en index.html: módulo de navegación, MT.ir con View Transitions, barra del tope en ámbar. Cuerpo e IBKR: idénticos al original.
 - Datos, Sheet, claves y lógica: sin tocar.
