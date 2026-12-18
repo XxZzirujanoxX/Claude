@@ -12,3 +12,9 @@ Evolución del original: Nunito, colores vivos por área, tarjetas con relieve, 
 
 ## Límites
 - Widgets: sin tocar. Persistencia real en la Sheet no verificable en el emulador.
+
+## 3.0 (versión 1797564229-260b)
+- Movimiento: tokens `--mv-*`, botones con rebote, nav y subnav persistentes (transiciones reales), barras que parten del valor anterior, hábito que se llena, tarea que sale.
+- Dinero: historial con filtros (fecha, categorías, tipo, orden), total del filtro aparte del presupuesto, "Gasto por mes" (≥2 meses con datos).
+- Captura rápida (+) y Revisión semanal (📅 en Hoy). Sin cambios en hoja, claves, IBKR ni widgets.
+- Pendiente: historial de actividad física (requiere guardar sesiones: función nueva, sin autorización).
