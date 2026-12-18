@@ -643,3 +643,22 @@ body.scrolled #barra{opacity:1;transform:translate(-50%,0)}
 .rev-est.real{background:color-mix(in srgb,var(--c-habitos) 22%,var(--surface));color:var(--t-habitos,var(--ink))}
 .rev-est.parcial{background:color-mix(in srgb,var(--c-dinero) 28%,var(--surface));color:var(--ink)}
 .barra.ambar > i{background:var(--c-dinero)}
+
+/* Dinero: navegación de meses */
+.mes-nav{display:flex;align-items:center;gap:10px;margin:0 0 14px;flex-wrap:wrap}
+.mes-sel{flex:1;min-width:0;min-height:44px;border:2px solid var(--c);border-bottom-width:4px;border-radius:14px;background:var(--cs);color:var(--ct);font:900 16px var(--f);padding:0 12px;text-align:center;transition:transform .32s var(--rebote),border-bottom-width .32s var(--rebote)}
+.mes-sel:active{transform:translateY(2px);border-bottom-width:2px;transition-duration:.12s}
+.mes-nav .link{flex-basis:100%;text-align:left;margin:0}
+.chips.meses{display:grid;grid-template-columns:repeat(4,1fr)}
+.chips button:disabled{opacity:.35;pointer-events:none}
+.toca-cat{cursor:pointer;border-radius:12px;transition:background-color .22s}
+.toca-cat:hover{background:var(--soft)}
+.toca-cat:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.delta{display:block;font:800 12px var(--f);color:var(--muted)}
+
+.mes-nav .link{flex-basis:100%;min-height:28px;margin:-6px 0 0;padding:0}
+.fab.baja{transform:translateY(90px) scale(.85);opacity:0;pointer-events:none}
+
+.txt-btn{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
+.txt-btn:focus-visible{outline:3px solid var(--c);outline-offset:2px}
+.txt-btn:active{opacity:.7}

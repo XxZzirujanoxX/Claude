@@ -90,6 +90,20 @@
     '.cx-tmr .k{margin:0 0 14px;font:800 13px var(--f);color:var(--muted)}',
     '.cx-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;max-width:640px;margin:0 auto 10px;font:900 15px var(--f)}',
     '.cx-ac{justify-content:center}',
+    '.cx-cnt{margin:12px 0 0;font:900 15px var(--f);color:var(--pt)}.cx-cnt:empty{display:none}',
+    '.cx-dial .ar{transition:stroke .3s!important}',
+    '.cx-time{font-size:calc(var(--d) * .3)!important}',
+    '.cx-main{margin:0 0 10px}',
+    '.cx-sec .btn{min-height:44px;font-size:13px}.cx-sec .btn[aria-pressed="false"]{opacity:.6}.cx-sec .btn[aria-pressed="true"]{background:var(--ps);border-color:var(--pc);border-bottom-color:var(--pd);color:var(--pt)}',
+    '.cx-sec .salir{flex-basis:100%}.cx-sec .salir.seguro{background:var(--rojo);border-color:var(--rojo);color:#fff}',
+    '.cx-wl{margin:10px 0 0;font:700 12px var(--f);color:var(--muted)}.cx-wl:empty{display:none}',
+    '.cx-tmr.pausa .cx-time{animation:cx-pausa 1.4s ease-in-out infinite}.cx-tmr.pausa .cx-dial .ar{opacity:.55}',
+    '.cx-tmr.cambia .cx-nm,.cx-tmr.cambia .cx-ph,.cx-tmr.cambia .cx-cnt{animation:cx-cambia .45s var(--rebote)}',
+    '.cx-tmr.cambia .cx-dial{animation:cx-pulso .45s var(--rebote)}',
+    '.cx-tmr.inicia .cx-dial{animation:cx-inicia .55s var(--rebote)}',
+    '@keyframes cx-pausa{50%{opacity:.45}}@keyframes cx-cambia{from{opacity:0;transform:translateY(10px) scale(.96)}}@keyframes cx-pulso{40%{transform:scale(1.04)}}@keyframes cx-inicia{from{transform:scale(.88);opacity:.4}}',
+    '.cx-tmr{--d:min(76vw,44vh,340px)}',
+    'body.enfoque .nav,body.enfoque #barra,body.enfoque #subnav,body.enfoque .fab{display:none!important}body.enfoque{padding-bottom:20px!important;padding-left:0!important}',
     '.cx-ac .btn{min-height:54px;min-width:96px}','.cx-ac .btn.pri{min-width:150px;min-height:64px;font-size:20px;border-radius:22px}','.cx-ac:last-child .btn{min-height:44px;min-width:0;font-size:13px}',
     '.cx-hoyt{margin:2px 0 2px;font:900 22px/1.15 var(--f)}',
     '.cx-hl{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:2px solid var(--soft);font:800 15px/1.3 var(--f)}',
@@ -355,28 +369,59 @@
     else say(st.n+(st.sd?'. Lado uno':''));
   }
   function vib(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
-  function wakeOn(){try{if(navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request('screen').then(function(l){T.wl=l},function(){})}catch(e){}}
-  function wakeOff(){try{if(T.wl){T.wl.release();T.wl=null}}catch(e){}}
+  function wakeOn(){
+    if(T.wl&&!T.wl.released){wlTxt();return}
+    try{
+      if(navigator.wakeLock&&navigator.wakeLock.request)navigator.wakeLock.request('screen').then(function(l){T.wl=l;T.wlOk=1;wlTxt();l.addEventListener&&l.addEventListener('release',function(){if(T.wl===l)T.wl=null})},function(){T.wlOk=-1;wlTxt()});
+      else{T.wlOk=-1;wlTxt()}
+    }catch(e){T.wlOk=-1;wlTxt()}
+  }
+  function wlTxt(){var u=T.ui;if(u&&u.wl)u.wl.textContent=T.wlOk===1?'Pantalla encendida mientras corre':T.wlOk===-1?'Tu navegador no deja mantener la pantalla encendida: ajusta el bloqueo automático':''}
+  function wakeOff(){try{if(T.wl){T.wl.release();T.wl=null}}catch(e){}T.wlOk=0}
   function tStart(id){
-    T.id=id;T.steps=buildSteps(id,1);T.i=0;T.left=T.steps[0].s;T.run=false;T.fin=false;
+    T.id=id;T.rest=null;T.steps=buildSteps(id,1);T.i=0;T.left=T.steps[0].s;T.run=false;T.fin=false;
     T.tot=0;T.steps.forEach(function(s){T.tot+=s.s});
     C.rt=id;MT.repintar();window.scrollTo(0,0);
   }
-  function tExit(){tPause();wakeOff();C.rt=null;T.id=null;T.ui=null;MT.repintar()}
+  function tExit(){tPause();wakeOff();cancelAnimationFrame(T.raf);T.raf=0;C.rt=null;T.id=null;T.ui=null;document.body.classList.remove('enfoque');MT.repintar()}
   function tPause(){try{if(window.speechSynthesis)speechSynthesis.cancel()}catch(e){}
-    if(T.run){T.left=Math.max(1,Math.ceil((T.end-Date.now())/1000))}T.run=false;clearInterval(T.iv);T.iv=null;tUpd()}
+    if(T.run){T.rest=Math.max(0,T.end-Date.now());T.left=Math.max(1,Math.ceil(T.rest/1000))}T.run=false;clearInterval(T.iv);T.iv=null;tUpd()}
   function tPlay(){
     if(T.fin)return;
     ensureAudio();wakeOn();
     var fresh=T.i===0&&T.left===T.steps[0].s;
-    T.end=Date.now()+T.left*1000;T.run=true;clearInterval(T.iv);T.iv=setInterval(tTick,200);tUpd();
-    if(fresh){beep(880,.3);announce(T.steps[0])}
+    T.end=Date.now()+(T.rest!=null?T.rest:T.left*1000);T.rest=null;T.run=true;clearInterval(T.iv);T.iv=setInterval(tTick,200);tUpd();
+    if(fresh){beep(880,.3);announce(T.steps[0]);flash('inicia')}
+    else try{if(window.speechSynthesis){var z=new SpeechSynthesisUtterance(' ');z.volume=0;speechSynthesis.speak(z)}}catch(e){}
+    cancelAnimationFrame(T.raf);T.raf=requestAnimationFrame(tFrame);
   }
+  /* El anillo y la barra siguen el reloj real a cada cuadro (sin saltos de segundo). */
+  function tFrame(){
+    T.raf=0;
+    if(!T.run||!T.ui||!T.ui.card.isConnected)return;
+    var st=T.steps[T.i];
+    if(st){
+      var rest=Math.max(0,T.end-Date.now()),done=0;
+      for(var i=0;i<T.i;i++)done+=T.steps[i].s;
+      done=done*1000+(st.s*1000-rest);
+      if(T.ui.arc)T.ui.arc.style.strokeDashoffset=(100*(1-(st.s?rest/(st.s*1000):0))).toFixed(2);
+      T.ui.bar.style.width=Math.min(100,done/(T.tot*1000)*100).toFixed(2)+'%';
+    }
+    T.raf=requestAnimationFrame(tFrame);
+  }
+  function flash(c){var u=T.ui;if(!u)return;u.card.classList.remove(c);void u.card.offsetWidth;u.card.classList.add(c);setTimeout(function(){u.card.classList.remove(c)},700)}
   function tTick(){
     if(!T.run)return;
     if(document.body.dataset.mod!=='cuerpo'){tPause();return}
-    var l=Math.ceil((T.end-Date.now())/1000);
-    if(l<=0){tGo(T.i+1,true);return}
+    var now=Date.now(),l=Math.ceil((T.end-now)/1000);
+    if(l<=0){
+      /* Pasa por las fases que ya terminaron (p. ej. tras tener la app en segundo plano) sin perder la cuenta ni acumular retraso. */
+      var n=T.i,end=T.end;
+      while(now>=end){n++;if(n>=T.steps.length)break;end+=T.steps[n].s*1000}
+      if(n>=T.steps.length){tDone();return}
+      T.i=n;T.end=end;T.left=Math.max(1,Math.ceil((end-now)/1000));
+      beep(T.steps[n].t==='w'?988:440,.35);vib(T.steps[n].t==='w'?[200]:[80]);announce(T.steps[n]);flash('cambia');tUpd();return
+    }
     if(l!==T.left){
       T.left=l;
       var st=T.steps[T.i];
@@ -390,35 +435,44 @@
   function tGo(n,auto){
     if(n<0)n=0;
     if(n>=T.steps.length){tDone();return}
-    T.i=n;T.left=T.steps[n].s;
+    T.i=n;T.left=T.steps[n].s;T.rest=null;
     if(T.run)T.end=Date.now()+T.left*1000;
     if(T.run||auto){beep(T.steps[n].t==='w'?988:440,.35);vib(T.steps[n].t==='w'?[200]:[80]);announce(T.steps[n])}
-    tUpd();
+    flash('cambia');tUpd();
   }
   function tDone(){
     T.run=false;clearInterval(T.iv);T.iv=null;T.fin=true;wakeOff();
+    cancelAnimationFrame(T.raf);T.raf=0;
     beep(784,.25);setTimeout(function(){beep(988,.25)},260);setTimeout(function(){beep(1175,.5)},520);vib([300,100,300]);say('Terminaste. Buen trabajo');
-    MT.repintar();
+    MT.repintar();setTimeout(function(){if(MT.ui&&MT.ui.celebrar)MT.ui.celebrar()},200);
   }
   function tUpd(force){
     var u=T.ui;if(!u||(!force&&!u.card.isConnected))return;
     var st=T.steps[T.i];if(!st)return;
-    u.card.dataset.t=st.t;
+    u.card.dataset.t=st.t;var emp=T.i>0||T.rest!=null||T.left<st.s;u.card.classList.toggle('pausa',!T.run&&!T.fin&&emp);
     u.ph.textContent=st.lab;
     u.nm.textContent=st.t==='r'&&!st.run?'Descanso':st.n;
     u.tm.textContent=fmtT(T.left);
     if(u.arc)u.arc.style.strokeDashoffset=(100*(1-(st.s?T.left/st.s:0))).toFixed(2);
     var sd='';
     if(st.sd&&st.t==='w')sd=T.left>st.s/2?'Lado 1 de 2 · cambias a los '+fmtT(st.s/2):'Lado 2 de 2';
+    if(!T.run&&emp)sd='En pausa · toca Seguir';
     u.sd.textContent=sd;
+    var nw=0,kw=0;T.steps.forEach(function(x,j){if(x.t==='w'){nw++;if(j<=T.i)kw++}});
+    u.cnt.textContent=nw?(st.t==='w'?'Ejercicio '+kw+' de '+nw:kw?'Después del ejercicio '+kw+' de '+nw:''):'';
     u.nx.textContent=st.nx?'Sigue: '+st.nx:'Último';
     var done=0;for(var i=0;i<T.i;i++)done+=T.steps[i].s;
-    done+=st.s-T.left;
+    done+=st.s-(T.rest!=null?T.rest/1000:T.left);
     u.bar.style.width=Math.min(100,done/T.tot*100).toFixed(1)+'%';
     u.tot.textContent='Te faltan unos '+Math.max(1,Math.round((T.tot-done)/60))+' min';
-    u.pp.textContent=T.run?'Pausa':(done>0?'Seguir':'Empezar');
+    u.pp.textContent=T.run?'Pausa':(emp?'Seguir':'Empezar');
+    if(!T.run)u.arc.style.strokeDashoffset=(100*(1-(st.s?(T.rest!=null?T.rest/1000:T.left)/st.s:0))).toFixed(2);
   }
 
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden || !T.run) return;
+    tTick(); wakeOn();
+  });
   /* ---- guardado: copia local al instante y, en la hoja (pestaña Config, clave "cuerpo"), unos segundos después ---- */
   C.menu = menuDefaults();
   try { var raw0 = JSON.parse(localStorage.getItem(LS) || 'null'); if (raw0) { var m0 = sanitizeMenu(raw0.menu); if (m0) { C.menu = m0; C.t = raw0.t || 0; } } } catch (e) {}
@@ -668,27 +722,34 @@
         h('p', { class: 'sub' }, 'Ahora estira y báñate.'),
         h('div', { class: 'acciones' }, btn('Volver', 'pri', tExit)))];
     }
-    var ph = h('div', { class: 'cx-ph' }), nm = h('div', { class: 'cx-nm' }), sd = h('div', { class: 'cx-sd' }), tm = h('div', { class: 'cx-time' }), nx = h('p', { class: 'cx-nx' });
-    var bi = h('i'), tot = h('p', { class: 'k' });
+    var ph = h('div', { class: 'cx-ph' }), cnt = h('div', { class: 'cx-cnt' }), nm = h('div', { class: 'cx-nm' }), sd = h('div', { class: 'cx-sd' }), tm = h('div', { class: 'cx-time' }), nx = h('p', { class: 'cx-nx' });
+    var bi = h('i'), tot = h('p', { class: 'k' }), wl = h('p', { class: 'cx-wl' });
     var pp = btn('Empezar', 'pri', function () { if (T.run) tPause(); else tPlay(); });
     var bt = btn('Pitidos: ' + (SND.tone ? 'sí' : 'no'), null, function () { SND.tone = !SND.tone; bt.textContent = 'Pitidos: ' + (SND.tone ? 'sí' : 'no'); bt.setAttribute('aria-pressed', SND.tone ? 'true' : 'false'); ensureAudio(); beep(880, .2); }, { 'aria-pressed': SND.tone ? 'true' : 'false' });
     var bv = btn('Voz: ' + (SND.voz ? 'sí' : 'no'), null, function () { SND.voz = !SND.voz; bv.textContent = 'Voz: ' + (SND.voz ? 'sí' : 'no'); bv.setAttribute('aria-pressed', SND.voz ? 'true' : 'false'); say('Voz activada'); }, { 'aria-pressed': SND.voz ? 'true' : 'false' });
+    var salirT = 0, bs = btn('Salir', 'salir', function () {
+      if (!salirT) { bs.textContent = '¿Salir? Toca otra vez'; bs.classList.add('seguro'); salirT = setTimeout(function () { salirT = 0; bs.textContent = 'Salir'; bs.classList.remove('seguro'); }, 3000); return; }
+      clearTimeout(salirT); tExit();
+    });
     var dial = h('div', { class: 'cx-dial' });
     dial.innerHTML = '<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="tr" cx="100" cy="100" r="88"/><circle class="ar" cx="100" cy="100" r="88" pathLength="100"/></svg>';
     dial.appendChild(tm);
     var arc = dial.querySelector('.ar');
-    var card = h('section', { class: 'bloque cx-tmr' }, ph, nm, sd, dial, nx,
+    document.body.classList.add('enfoque');
+    var card = h('section', { class: 'bloque cx-tmr', 'aria-live': 'off' }, ph, cnt, nm, sd, dial, nx,
       h('div', { class: 'barra' }, bi), tot,
-      h('div', { class: 'acciones cx-ac' }, btn('Anterior', null, function () { tGo(T.i > 0 && T.left >= T.steps[T.i].s - 2 ? T.i - 1 : T.i, false); }), pp, btn('Saltar', null, function () { tGo(T.i + 1, false); })),
-      h('div', { class: 'acciones cx-ac' }, bt, bv, btn('Salir', null, tExit)));
-    T.ui = { arc: arc, card: card, ph: ph, nm: nm, sd: sd, tm: tm, nx: nx, bar: bi, tot: tot, pp: pp };
-    tUpd(true);
+      h('div', { class: 'acciones cx-ac cx-main' }, pp),
+      h('div', { class: 'acciones cx-ac' }, btn('Anterior', null, function () { tGo(T.i > 0 && T.left >= T.steps[T.i].s - 2 ? T.i - 1 : T.i, false); }), btn('Saltar', null, function () { tGo(T.i + 1, false); })),
+      h('div', { class: 'acciones cx-ac cx-sec' }, bt, bv, bs), wl);
+    T.ui = { cnt: cnt, wl: wl, arc: arc, card: card, ph: ph, nm: nm, sd: sd, tm: tm, nx: nx, bar: bi, tot: tot, pp: pp };
+    tUpd(true);wlTxt();
     return [top, card, h('p', { class: 'sub', style: 'text-align:center' }, 'Pitido en los últimos 3 segundos, tono al cambiar de ejercicio y una voz que dice qué sigue y cuándo cambiar de lado. Sube el volumen, quita el modo silencio y deja la pantalla encendida.')];
   }
 
   MT.registrar('cuerpo', { mod: 'cuerpo', pintar: function () {
     sync();
     var dow = F.dow(F.hoy()), hoyD = dow <= 5 ? RDAYS[dow - 1] : RDAYS[5];
+    document.body.classList.toggle('enfoque', !!C.rt && !T.fin);
     if (C.rt) return h('div', { class: 'cuerpo' }, viewTimer());
     var cuerpo = C.sub === 'rec' ? viewRecetas() : C.sub === 'menu' ? viewMenu() : C.sub === 'sup' ? viewSuper() : viewRutina();
     return h('div', { class: 'cuerpo' },

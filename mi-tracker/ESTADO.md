@@ -18,3 +18,9 @@ Evolución del original: Nunito, colores vivos por área, tarjetas con relieve, 
 - Dinero: historial con filtros (fecha, categorías, tipo, orden), total del filtro aparte del presupuesto, "Gasto por mes" (≥2 meses con datos).
 - Captura rápida (+) y Revisión semanal (📅 en Hoy). Sin cambios en hoja, claves, IBKR ni widgets.
 - Pendiente: historial de actividad física (requiere guardar sesiones: función nueva, sin autorización).
+
+## 3.1
+- Dinero: navegación por meses (selector mes/año, presupuesto congelado por mes, mes sin presupuesto = solo movimientos), comparación con mes anterior, categoría → movimientos, filtros combinables con el mes.
+- Temporizador (Cuerpo): modo enfoque, anillo continuo por cuadro, pausa exacta, catch-up de fases, Salir en dos pasos, contador de ejercicio, estado de pantalla encendida. Rutinas y datos sin cambios.
+- Tareas: editar/reprogramar/borrar (manuales). Sueño y Hábitos: periodos anteriores. Libros/Tareas: resumen de evolución.
+- Pendiente: historial de ejercicio (requiere guardar sesiones), IBKR sin cambios.
