@@ -24,3 +24,13 @@ Evolución del original: Nunito, colores vivos por área, tarjetas con relieve, 
 - Temporizador (Cuerpo): modo enfoque, anillo continuo por cuadro, pausa exacta, catch-up de fases, Salir en dos pasos, contador de ejercicio, estado de pantalla encendida. Rutinas y datos sin cambios.
 - Tareas: editar/reprogramar/borrar (manuales). Sueño y Hábitos: periodos anteriores. Libros/Tareas: resumen de evolución.
 - Pendiente: historial de ejercicio (requiere guardar sesiones), IBKR sin cambios.
+
+## 3.2
+- Indicador de guardado (Guardando/Guardado/Pendiente/Sin conexión/Error), solo confirma tras escritura real.
+- Atajos: 1-4 navegan, n captura rápida, Esc cierra; ignoran campos. FAB oculto con teclado.
+- Hoy: accesos + Tarea / + Gasto, "✓ completos".
+- Tareas: calendario semana/mes, filtro por materia, carga de 7 días (edición solo manuales).
+- Libros: progreso y leídos por año. Hábitos: mapa anual. Sueño: calendario mensual y comparación semanal.
+- Dinero: variación % y categorías, resumen anual, totales exactos. Cuerpo: interruptor de vibración.
+- IBKR/widgets/hoja/claves: sin cambios. Pendiente (otra etapa): días de gracia de rachas, historial de ejercicio.
+- Pruebas: simuladas (emulador, base demo). Sin pruebas reales de Sheets/iOS.

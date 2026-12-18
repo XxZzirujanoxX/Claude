@@ -662,3 +662,49 @@ body.scrolled #barra{opacity:1;transform:translate(-50%,0)}
 .txt-btn{background:none;border:0;padding:0;text-align:left;font:inherit;color:inherit;cursor:pointer;border-radius:10px}
 .txt-btn:focus-visible{outline:3px solid var(--c);outline-offset:2px}
 .txt-btn:active{opacity:.7}
+
+/* ===== 3.2 ===== */
+#sinc{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:12px;z-index:26;border:2px solid var(--line);border-bottom-width:4px;border-radius:99px;background:var(--surface);color:var(--muted);font:900 12px var(--f);padding:5px 12px;box-shadow:0 4px 14px rgba(20,30,60,.14);animation:entra .3s var(--rebote)}
+#sinc[hidden]{display:none}
+#sinc.ok{border-color:var(--c-habitos);color:var(--t-habitos)}
+#sinc.ing,#sinc.pend{border-color:var(--c-dinero);color:var(--ink)}
+#sinc.err{border-color:var(--rojo);color:var(--rojo)}
+@media (min-width:1024px){#sinc{right:24px}}
+body.enfoque #sinc,body.teclado .fab{display:none}
+.ext{display:inline-flex;gap:12px;align-items:center}
+/* Calendario de tareas y de sueño */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal .dn{font:900 11px var(--f);color:var(--muted);text-align:center}
+.cal .cd{position:relative;aspect-ratio:1;min-height:40px;border:2px solid var(--line);border-bottom-width:4px;border-radius:12px;background:var(--surface);color:var(--ink);font:900 14px var(--f);padding:0;display:grid;place-items:center;transition:transform .32s var(--rebote),border-bottom-width .32s var(--rebote),background-color .22s}
+.cal .cd:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px;transition-duration:.12s}
+.cal .cd.fuera{border:0;background:none;pointer-events:none}
+.cal.sem .cd{aspect-ratio:auto;min-height:64px}
+.cal .cd .p{position:absolute;right:5px;top:3px;font:900 11px var(--f);color:var(--c)}
+.cal .cd.pend{background:var(--cs);border-color:var(--c);border-bottom-color:var(--cd)}
+.cal .cd.venc{background:color-mix(in srgb,var(--rojo) 14%,var(--surface));border-color:var(--rojo)}
+.cal .cd.venc .p{color:var(--rojo)}
+.cal .cd.hecha{background:color-mix(in srgb,var(--c-habitos) 16%,var(--surface));border-color:var(--c-habitos)}
+.cal .cd.hecha .p{color:var(--c-habitos)}
+.cal .cd.hoy{box-shadow:inset 0 0 0 3px var(--ink)}
+.cal .cd.sel{outline:3px solid var(--c);outline-offset:2px}
+.cal .cd.meta{background:var(--c);border-color:var(--c);border-bottom-color:var(--cd);color:#fff}
+.cal .cd.bajo{background:color-mix(in srgb,var(--c) 30%,var(--surface));border-color:var(--c)}
+.cal .cd.sin{border-style:dashed;background:transparent;color:var(--muted)}
+.cal .cd.fut{opacity:.35}
+.ly{display:inline-block;width:12px;height:12px;border-radius:4px;margin:0 6px 0 12px;vertical-align:-1px}
+.ly.sm{background:var(--c-sueno)}.ly.sb{background:color-mix(in srgb,var(--c-sueno) 30%,var(--surface));border:1px solid var(--c-sueno)}.ly.ss{border:2px dashed var(--line-d,var(--line))}
+.ly.c4{background:var(--c-habitos)}.ly.c2{background:color-mix(in srgb,var(--c-habitos) 45%,var(--surface))}.ly.c0{background:var(--line)}
+.lx-pend{background:var(--c-tareas)}.lx-venc{background:var(--rojo)}.lx-hecha{background:var(--c-habitos)}
+/* Mapa anual de hábitos */
+.anual{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:2px;margin:10px 0}
+.anual .ay{aspect-ratio:1;border-radius:2px;min-width:0;width:calc((100vw - 90px) / 53)}
+@media (min-width:744px){.anual .ay{width:auto}.anual{grid-auto-columns:minmax(0,1fr)}}
+.anual .ay.fuera,.anual .ay.libre{background:transparent}
+.anual .ay.libre{box-shadow:inset 0 0 0 1px var(--soft)}
+.anual .ay.fut{background:var(--soft);opacity:.5}
+.anual .ay.c0{background:var(--line)}
+.anual .ay.c2{background:color-mix(in srgb,var(--c-habitos) 45%,var(--surface))}
+.anual .ay.c4{background:var(--c-habitos)}
+
+.leyenda i.lx-pend{background:var(--c-tareas)}.leyenda i.lx-venc{background:var(--rojo)}.leyenda i.lx-hecha{background:var(--c-habitos)}
+.leyenda i.ly{background-clip:padding-box}.leyenda i.ly.sm{background:var(--c-sueno)}.leyenda i.ly.sb{background:color-mix(in srgb,var(--c-sueno) 30%,var(--surface))}.leyenda i.ly.ss{background:transparent}.leyenda i.ly.c4{background:var(--c-habitos)}.leyenda i.ly.c2{background:color-mix(in srgb,var(--c-habitos) 45%,var(--surface))}.leyenda i.ly.c0{background:var(--line)}

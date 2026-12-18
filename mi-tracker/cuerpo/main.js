@@ -359,7 +359,7 @@
   /* ---- temporizador ---- */
   var T={id:null,steps:[],i:0,left:0,run:false,end:0,iv:null,ac:null,wl:null,fin:false,ui:null,tot:0};
   function ensureAudio(){try{if(!T.ac){var C=window.AudioContext||window.webkitAudioContext;if(C)T.ac=new C()}if(T.ac&&T.ac.state==='suspended')T.ac.resume()}catch(e){}}
-  var SND={tone:true,voz:true};
+  var SND={tone:true,voz:true,vib:true};
   function beep(f,d){try{if(!SND.tone||!T.ac)return;var o=T.ac.createOscillator(),g=T.ac.createGain(),t=T.ac.currentTime;o.frequency.value=f;o.type='triangle';g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.5,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(T.ac.destination);o.start(t);o.stop(t+d+.02)}catch(e){}}
   function say(tx){try{if(!SND.voz||!window.speechSynthesis)return;var u=new SpeechSynthesisUtterance(tx);u.lang='es-MX';u.rate=1.05;u.volume=1;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
   function announce(st){
@@ -368,7 +368,7 @@
     else if(st.t==='r')say(st.run?'Camina':'Descanso. Sigue '+st.nx);
     else say(st.n+(st.sd?'. Lado uno':''));
   }
-  function vib(p){try{if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
+  function vib(p){try{if(SND.vib&&navigator.vibrate)navigator.vibrate(p)}catch(e){}}
   function wakeOn(){
     if(T.wl&&!T.wl.released){wlTxt();return}
     try{
@@ -727,6 +727,10 @@
     var pp = btn('Empezar', 'pri', function () { if (T.run) tPause(); else tPlay(); });
     var bt = btn('Pitidos: ' + (SND.tone ? 'sí' : 'no'), null, function () { SND.tone = !SND.tone; bt.textContent = 'Pitidos: ' + (SND.tone ? 'sí' : 'no'); bt.setAttribute('aria-pressed', SND.tone ? 'true' : 'false'); ensureAudio(); beep(880, .2); }, { 'aria-pressed': SND.tone ? 'true' : 'false' });
     var bv = btn('Voz: ' + (SND.voz ? 'sí' : 'no'), null, function () { SND.voz = !SND.voz; bv.textContent = 'Voz: ' + (SND.voz ? 'sí' : 'no'); bv.setAttribute('aria-pressed', SND.voz ? 'true' : 'false'); say('Voz activada'); }, { 'aria-pressed': SND.voz ? 'true' : 'false' });
+    var puedeVib = !!navigator.vibrate;
+    var bvi = btn('Vibración: ' + (puedeVib ? (SND.vib ? 'sí' : 'no') : 'no disponible'), null, function () {
+      if (!puedeVib) return; SND.vib = !SND.vib; bvi.textContent = 'Vibración: ' + (SND.vib ? 'sí' : 'no'); bvi.setAttribute('aria-pressed', SND.vib ? 'true' : 'false'); vib([60]);
+    }, { 'aria-pressed': puedeVib && SND.vib ? 'true' : 'false', disabled: puedeVib ? null : true });
     var salirT = 0, bs = btn('Salir', 'salir', function () {
       if (!salirT) { bs.textContent = '¿Salir? Toca otra vez'; bs.classList.add('seguro'); salirT = setTimeout(function () { salirT = 0; bs.textContent = 'Salir'; bs.classList.remove('seguro'); }, 3000); return; }
       clearTimeout(salirT); tExit();
@@ -740,7 +744,7 @@
       h('div', { class: 'barra' }, bi), tot,
       h('div', { class: 'acciones cx-ac cx-main' }, pp),
       h('div', { class: 'acciones cx-ac' }, btn('Anterior', null, function () { tGo(T.i > 0 && T.left >= T.steps[T.i].s - 2 ? T.i - 1 : T.i, false); }), btn('Saltar', null, function () { tGo(T.i + 1, false); })),
-      h('div', { class: 'acciones cx-ac cx-sec' }, bt, bv, bs), wl);
+      h('div', { class: 'acciones cx-ac cx-sec' }, bt, bv, bvi, bs), wl);
     T.ui = { cnt: cnt, wl: wl, arc: arc, card: card, ph: ph, nm: nm, sd: sd, tm: tm, nx: nx, bar: bi, tot: tot, pp: pp };
     tUpd(true);wlTxt();
     return [top, card, h('p', { class: 'sub', style: 'text-align:center' }, 'Pitido en los últimos 3 segundos, tono al cambiar de ejercicio y una voz que dice qué sigue y cuándo cambiar de lado. Sube el volumen, quita el modo silencio y deja la pantalla encendida.')];
