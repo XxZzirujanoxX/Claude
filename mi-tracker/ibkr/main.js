@@ -99,7 +99,7 @@ const plans = createProposalSession(async (amountMxn, description) => {
   const [quotes, explorer] = await Promise.all([fetchPlanQuotes(state.mcp, instruments), explorerFor()]);
   const result = await proposePlans(state.sample, {
     amountMxn, description, instruments, quotes, explorer, diary: state.diary ?? [], settings: state.settings,
-    mxnPerUsd: a?.balances?.fx?.mxnPerUsd ?? null, positions: a?.positions ?? null, positionRows: a?.positionRows ?? [],
+    mxnPerUsd: a?.balances?.fx?.mxnPerUsd ?? null, positions: a?.positions ?? null, allocation: a?.allocation ?? null, positionRows: a?.positionRows ?? [],
     positionsKnown: Array.isArray(a?.positions), watchSymbols: (a?.watchlist ?? []).map(i => i.symbol),
     news: parseNews(state.newsDoc, new Date()).items,
   });

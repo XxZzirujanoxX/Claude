@@ -80,6 +80,7 @@ function planLine(l) {
     h('ul', { class: 'data' }, i.data.map(d => h('li', null, `${d.label}: ${d.value} (${d.date ?? 'sin fecha'}) `, d.url && link(d.url, 'Fuente')))),
     field('Riesgo', l.risk),
     field('Cambiaría de opinión si', l.exit),
+    l.checked?.length > 0 && field('Lo que revisó Claude', l.checked.join(', ')),
     i.fromExplore && h('p', { class: 'warn' }, 'Encontrado hoy en IBKR.'),
     l.manual && empty('No admite borrador: si lo quieres, se hace a mano en IBKR.'));
 }
@@ -93,6 +94,7 @@ function planCard(p, ui) {
     h('p', null, p.summary),
     field('Qué ganas y qué sacrificas', p.tradeoff),
     field('Con este dinero', `${parts.join(' · ')}${p.feesMxn > 0 ? ` · comisiones ${money(p.feesMxn, 'MXN')}` : ''} · sin asignar ${money(p.unassignedMxn, 'MXN')}`),
+    p.after && field('Así quedaría tu portafolio', `ETFs ${pct(p.after.etf)} · acciones ${pct(p.after.stock)}${p.after.unknown > 0.05 ? ` · sin clasificar ${pct(p.after.unknown)}` : ''}`),
     field('Objetivo que recomienda', `${pct(p.mix.etf)} ETFs y ${pct(p.mix.stock)} acciones, máximo ${pct(p.stockLimit)} por acción. ${p.mixWhy}`),
     p.warnings.map(w => h('p', { class: 'warn' }, w)),
     p.lines.map(planLine),
@@ -204,6 +206,7 @@ export function renderEstrategia(el, m, ui) {
     ...m.notes.map(n => h('p', { class: 'warn full' }, n.text)),
     s.plans && ui.unreachable?.length > 0 && h('p', { class: 'warn full' }, `No alcanza para una unidad de: ${ui.unreachable.map(u => `${u.symbol} (≈ ${number(u.mxn)} MXN)`).join(', ')}.`),
     s.plans && m.limitNote && h('p', { class: 'warn full' }, m.limitNote),
+    s.plans?.[0]?.diagnosis && h('p', { class: 'full' }, h('b', null, 'Diagnóstico: '), s.plans[0].diagnosis),
     s.plans && empty(`Planes para ${money(s.amountMxn, 'MXN')}, con precios de ${when(ui.plannedAt) || 'este momento'}.`),
     chosenBox(m, ui),
     ...(s.plans ?? []).map(p => planCard(p, ui)),
