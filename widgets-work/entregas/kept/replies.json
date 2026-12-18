@@ -1,0 +1,254 @@
+{
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!D:F\"}": {
+  "values": [
+   [
+    "fecha",
+    "hora",
+    "estado"
+   ],
+   [
+    "2026-12-17",
+    "13:00",
+    "pendiente"
+   ],
+   [
+    "2026-12-18",
+    "09:00",
+    "pendiente"
+   ],
+   [
+    "2026-12-19",
+    "23:59",
+    "pendiente"
+   ],
+   [
+    "2026-12-21",
+    "18:00",
+    "pendiente"
+   ],
+   [
+    "2026-12-23",
+    "23:59",
+    "pendiente"
+   ],
+   [
+    "2026-12-26",
+    "23:59",
+    "pendiente"
+   ],
+   [
+    "2026-12-16",
+    "12:00",
+    "pendiente"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Config!A2:B\"}": {
+  "values": [
+   [
+    "materias",
+    "{\"lista\": [{\"id\": \"est\", \"corto\": \"Estática\"}, {\"id\": \"cal\", \"corto\": \"Cálculo\"}, {\"id\": \"eti\", \"corto\": \"Ética\"}, {\"id\": \"top\", \"corto\": \"Topografía\"}]}"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A2:N8\"}": {
+  "values": [
+   [
+    "t1",
+    "Reporte de laboratorio",
+    "est",
+    "2026-12-17",
+    "13:00",
+    "pendiente",
+    "",
+    "https://anahuac.brightspace.com/d2l/le/1"
+   ],
+   [
+    "t2",
+    "Examen parcial 2",
+    "cal",
+    "2026-12-18",
+    "09:00",
+    "pendiente",
+    "examen",
+    ""
+   ],
+   [
+    "t3",
+    "Tarea 8 de estática",
+    "est",
+    "2026-12-19",
+    "23:59",
+    "pendiente",
+    "",
+    ""
+   ],
+   [
+    "t4",
+    "Ensayo de ética",
+    "eti",
+    "2026-12-21",
+    "18:00",
+    "pendiente",
+    "",
+    ""
+   ],
+   [
+    "t5",
+    "Proyecto de topografía",
+    "top",
+    "2026-12-23",
+    "23:59",
+    "pendiente",
+    "",
+    ""
+   ],
+   [
+    "t6",
+    "Lectura capítulo 5",
+    "eti",
+    "2026-12-26",
+    "23:59",
+    "pendiente",
+    "",
+    ""
+   ],
+   [
+    "t7",
+    "Entrega vieja",
+    "est",
+    "2026-12-16",
+    "12:00",
+    "pendiente",
+    "",
+    ""
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A:A\"}": {
+  "values": [
+   [
+    "id"
+   ],
+   [
+    "t1"
+   ],
+   [
+    "t2"
+   ],
+   [
+    "t3"
+   ],
+   [
+    "t4"
+   ],
+   [
+    "t5"
+   ],
+   [
+    "t6"
+   ],
+   [
+    "t7"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A2:N2\"}": {
+  "values": [
+   [
+    "t1",
+    "Reporte de laboratorio",
+    "est",
+    "2026-12-17",
+    "13:00",
+    "pendiente",
+    "",
+    "https://anahuac.brightspace.com/d2l/le/1"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A3:N3\"}": {
+  "values": [
+   [
+    "t2",
+    "Examen parcial 2",
+    "cal",
+    "2026-12-18",
+    "09:00",
+    "pendiente",
+    "examen",
+    ""
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A4:N4\"}": {
+  "values": [
+   [
+    "t3",
+    "Tarea 8 de estática",
+    "est",
+    "2026-12-19",
+    "23:59",
+    "pendiente",
+    "",
+    ""
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A5:N5\"}": {
+  "values": [
+   [
+    "t4",
+    "Ensayo de ética",
+    "eti",
+    "2026-12-21",
+    "18:00",
+    "pendiente",
+    "",
+    ""
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A6:N6\"}": {
+  "values": [
+   [
+    "t5",
+    "Proyecto de topografía",
+    "top",
+    "2026-12-23",
+    "23:59",
+    "pendiente",
+    "",
+    ""
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A7:N7\"}": {
+  "values": [
+   [
+    "t6",
+    "Lectura capítulo 5",
+    "eti",
+    "2026-12-26",
+    "23:59",
+    "pendiente",
+    "",
+    ""
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Tareas!A8:N8\"}": {
+  "values": [
+   [
+    "t7",
+    "Entrega vieja",
+    "est",
+    "2026-12-16",
+    "12:00",
+    "pendiente",
+    "",
+    ""
+   ]
+  ]
+ }
+}

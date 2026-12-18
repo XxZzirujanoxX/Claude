@@ -1,0 +1,40 @@
+{
+ "https://query2.finance.yahoo.com/v8/finance/spark?symbols=VOO,VXUS,SCHD,GOOGL,MSFT,MXN%3DX&range=5d&interval=1d": {
+  "VOO": {
+   "symbol": "VOO",
+   "fulldayPrice": 690.2,
+   "fulldayChange": -3.1,
+   "fulldayChangePercent": -0.45
+  },
+  "VXUS": {
+   "symbol": "VXUS",
+   "fulldayPrice": 84.1,
+   "fulldayChange": 0.6,
+   "fulldayChangePercent": 0.72
+  },
+  "SCHD": {
+   "symbol": "SCHD",
+   "fulldayPrice": 36.9,
+   "fulldayChange": 0.1,
+   "fulldayChangePercent": 0.27
+  },
+  "GOOGL": {
+   "symbol": "GOOGL",
+   "fulldayPrice": 301.5,
+   "fulldayChange": 5.2,
+   "fulldayChangePercent": 1.75
+  },
+  "MSFT": {
+   "symbol": "MSFT",
+   "fulldayPrice": 478.0,
+   "fulldayChange": -2.0,
+   "fulldayChangePercent": -0.42
+  },
+  "MXN=X": {
+   "symbol": "MXN=X",
+   "fulldayPrice": 19.93,
+   "fulldayChange": 0.04,
+   "fulldayChangePercent": 0.18
+  }
+ }
+}

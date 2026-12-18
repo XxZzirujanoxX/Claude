@@ -1,0 +1,40 @@
+{
+ "skill": "ac03dee0.2c7cc901",
+ "harness": "1.1",
+ "name": "Mi día",
+ "prompt": "Widget conectado a mi tracker (Mi Tracker 2.0) por Google Sheets, hoja «Mi Tracker – datos»: sueño (horas de anoche y promedio de la semana) y hábitos de hoy para marcar o desmarcar rápido. Misma estética nueva del tracker: fondo blanco, colores vivos, botones en relieve, divertida; gráficos.",
+ "look": {
+  "level": 4,
+  "style": "Lilac block",
+  "idea": "Cuánto dormí anoche y qué hábitos faltan",
+  "hero": "7 h 20",
+  "palette": "white ground, lilac sleep block, mint raised buttons",
+  "type": "rounded heavy",
+  "archetype": "chart"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Sheets",
+  "tools": [
+   "get_values",
+   "update_values"
+  ],
+  "reads": [
+   "get_values"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

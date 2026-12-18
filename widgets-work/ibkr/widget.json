@@ -1,0 +1,28 @@
+{
+ "skill": "ac03dee0.96a5cde9",
+ "harness": "1.1",
+ "name": "Mis Acciones IBKR",
+ "prompt": "widget de mis posiciones de acciones (VOO, VXUS, SCHD, GOOGL, MSFT) con precios públicos, valor en MXN y cambio del día",
+ "look": {
+  "level": 3,
+  "style": "Tracker",
+  "idea": "Cuánto vale mi portafolio hoy y cómo va cada acción",
+  "hero": "valor total en MXN",
+  "archetype": "number",
+  "palette": "blanco, amarillo de dinero, verde y rojo del Tracker",
+  "type": "rounded, number 28 a 34"
+ },
+ "hosts": [
+  "query2.finance.yahoo.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 15
+  }
+ ]
+}

@@ -1,0 +1,39 @@
+{
+ "skill": "ee0a3a74.89d45e3f",
+ "harness": "1.1",
+ "name": "Gastos del mes",
+ "prompt": "Widget de gastos conectado a mi tracker (Mi Tracker 2.0) por la hoja de Google Sheets «Mi Tracker – datos»: solo estadísticas del mes, gráfica de gastos por categoría, mostrando la mayor cantidad de datos, sin agregar gastos. Misma estética nueva del tracker: fondo blanco, colores vivos, divertida.",
+ "look": {
+  "level": 4,
+  "style": "Coin bars",
+  "idea": "Cuánto llevo gastado del mes y en qué",
+  "hero": "$12,345",
+  "palette": "white ground, money yellow bars, red when over",
+  "type": "rounded",
+  "archetype": "color-coded list"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Sheets",
+  "tools": [
+   "get_values"
+  ],
+  "reads": [
+   "get_values"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

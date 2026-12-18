@@ -1,0 +1,42 @@
+{
+ "skill": "ee0a3a74.4fdb4842",
+ "harness": "1.1",
+ "name": "Entregas",
+ "prompt": "Widget de tareas conectado a mi tracker (Mi Tracker 2.0) por la hoja de Google Sheets «Mi Tracker – datos»: ver próximas entregas y marcarlas como hechas, con la misma estética nueva del tracker: fondo blanco, colores vivos, botones en relieve, divertida.",
+ "look": {
+  "level": 4,
+  "style": "Orange keys",
+  "idea": "Qué entrega sigue y cuándo vence",
+  "hero": "4 entregas pendientes",
+  "palette": "white ground, vivid orange raised buttons",
+  "type": "rounded",
+  "archetype": "color-coded list"
+ },
+ "hosts": [
+  "anahuac.brightspace.com"
+ ],
+ "location": false,
+ "settings": [],
+ "connector": {
+  "name": "Google Sheets",
+  "tools": [
+   "get_values",
+   "update_values"
+  ],
+  "reads": [
+   "get_values"
+  ]
+ },
+ "updates": [
+  {
+   "kind": "poll",
+   "origin": "inferred",
+   "minutes": 30
+  },
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

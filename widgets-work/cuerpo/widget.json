@@ -1,0 +1,26 @@
+{
+ "skill": "ac03dee0.bbdf7c6b",
+ "harness": "1.1",
+ "name": "Cuerpo de hoy",
+ "prompt": "Widget de Cuerpo: el ejercicio de hoy y la comida de hoy (desayuno, cena y colación), con la semana sugerida fija.",
+ "look": {
+  "level": 3,
+  "style": "Dos mitades",
+  "idea": "Qué entreno hoy y qué como",
+  "hero": "Hora de la sesión de hoy",
+  "archetype": "headline",
+  "palette": "azul profundo, tinta blanca, acento amarillo",
+  "type": "default"
+ },
+ "hosts": [],
+ "location": false,
+ "settings": [],
+ "connector": null,
+ "updates": [
+  {
+   "kind": "clock",
+   "origin": "inferred",
+   "every": 1440
+  }
+ ]
+}

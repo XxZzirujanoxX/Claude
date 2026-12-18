@@ -1,0 +1,441 @@
+{
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Config!A2:B\"}": {
+  "values": [
+   [
+    "plan",
+    "{\"startDate\": \"2026-11-17\", \"habits\": [{\"id\": \"ejercicio\", \"name\": \"Ejercicio\", \"days\": [1, 2, 3, 4, 5]}, {\"id\": \"leer\", \"name\": \"Leer\", \"days\": [1, 2, 3, 4, 5, 6, 7]}, {\"id\": \"agua\", \"name\": \"Agua\", \"days\": [1, 2, 3, 4, 5, 6, 7]}]}"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A:A\"}": {
+  "values": [
+   [
+    "fecha"
+   ],
+   [
+    "2026-12-17"
+   ],
+   [
+    "2026-12-16"
+   ],
+   [
+    "2026-12-15"
+   ],
+   [
+    "2026-12-14"
+   ],
+   [
+    "2026-12-13"
+   ],
+   [
+    "2026-12-12"
+   ],
+   [
+    "2026-12-11"
+   ],
+   [
+    "2026-12-10"
+   ],
+   [
+    "2026-12-09"
+   ],
+   [
+    "2026-12-08"
+   ],
+   [
+    "2026-12-07"
+   ],
+   [
+    "2026-12-06"
+   ],
+   [
+    "2026-12-05"
+   ],
+   [
+    "2026-12-04"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A2:H15\"}": {
+  "values": [
+   [
+    "2026-12-17",
+    "{\"ejercicio\": true, \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-16",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-15",
+    "{\"ejercicio\": \"hecho\", \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-14",
+    "{\"ejercicio\": true, \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-13",
+    "{\"ejercicio\": \"hecho\", \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-12",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-11",
+    "{\"ejercicio\": true, \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-10",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-09",
+    "{\"ejercicio\": \"hecho\", \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-08",
+    "{\"ejercicio\": true, \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-07",
+    "{\"ejercicio\": \"hecho\", \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-06",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-05",
+    "{\"ejercicio\": true, \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ],
+   [
+    "2026-12-04",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A2:I2\"}": {
+  "values": [
+   [
+    "2026-12-17",
+    "{\"ejercicio\": true, \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A3:I3\"}": {
+  "values": [
+   [
+    "2026-12-16",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A4:I4\"}": {
+  "values": [
+   [
+    "2026-12-15",
+    "{\"ejercicio\": \"hecho\", \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A5:I5\"}": {
+  "values": [
+   [
+    "2026-12-14",
+    "{\"ejercicio\": true, \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A6:I6\"}": {
+  "values": [
+   [
+    "2026-12-13",
+    "{\"ejercicio\": \"hecho\", \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A7:I7\"}": {
+  "values": [
+   [
+    "2026-12-12",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A8:I8\"}": {
+  "values": [
+   [
+    "2026-12-11",
+    "{\"ejercicio\": true, \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A9:I9\"}": {
+  "values": [
+   [
+    "2026-12-10",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A10:I10\"}": {
+  "values": [
+   [
+    "2026-12-09",
+    "{\"ejercicio\": \"hecho\", \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A11:I11\"}": {
+  "values": [
+   [
+    "2026-12-08",
+    "{\"ejercicio\": true, \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A12:I12\"}": {
+  "values": [
+   [
+    "2026-12-07",
+    "{\"ejercicio\": \"hecho\", \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A13:I13\"}": {
+  "values": [
+   [
+    "2026-12-06",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A14:I14\"}": {
+  "values": [
+   [
+    "2026-12-05",
+    "{\"ejercicio\": true, \"leer\": true, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ },
+ "get_values {\"spreadsheetId\": \"1R76U-WeCXl2Hhqkn2fNjtWm8RvCkZStwidAEwrD23fQ\", \"range\": \"Dias!A15:I15\"}": {
+  "values": [
+   [
+    "2026-12-04",
+    "{\"ejercicio\": \"hecho\", \"leer\": false, \"agua\": true}",
+    "23:10",
+    "06:45",
+    "",
+    "",
+    "",
+    "{}",
+    "x",
+    "x"
+   ]
+  ]
+ }
+}
