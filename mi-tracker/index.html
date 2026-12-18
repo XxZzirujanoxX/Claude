@@ -7,12 +7,8 @@
 <title>Mi Tracker 2.0</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<meta name="color-scheme" content="light dark">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><noscript><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet"></noscript>
 <script>try{var t=localStorage.getItem('mt-tema');if(t==='claro')document.documentElement.setAttribute('data-theme','light');else if(t==='oscuro')document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
-<link rel="stylesheet" href="css/ibkr.css">
 <link rel="stylesheet" href="css/sistema.css">
 <script src="js/identidad.js"></script>
 </head>
@@ -875,7 +871,6 @@
 (function (MT) {
   var h = MT.h, F = MT.F;
   MT.ui = MT.ui || {};
-  MT.ui.ico = function (n) { var x = document.createElement('span'); x.innerHTML = MT.ID.svg(n); return x.firstChild; };
 
   MT.ui.diaDe = function (E, iso) { return E.Dias.filter(function (d) { return d.fecha === iso; })[0] || null; };
 
@@ -897,7 +892,7 @@
       MT.ui.recien('h:' + iso + ':' + id);
       var plan = MT.store.config('plan') || {}, d = MT.ui.diaDe(MT.store.estado, iso) || {};
       var todos = MT.habitos.delDia(plan, iso).every(function (x) { return x.id === id || (d.habitos && d.habitos[x.id]); });
-      if (todos) { MT.ui.celebrar(); setTimeout(function () { MT.aviso('¡Hábitos del día completos!'); }, 700); }
+      if (todos) { MT.ui.celebrar(); setTimeout(function () { MT.aviso('¡Hábitos del día completos! 🎉'); }, 700); }
     }
   };
 
@@ -908,16 +903,13 @@
     var b = h('button', { type: 'button', class: 'hb' + (hecho ? ' on' : ''), 'aria-pressed': hecho ? 'true' : 'false', 'data-c': 'habitos' },
       h('span', { class: 'check' + (hecho && MT.ui.esReciente(clave) ? ' boing' : ''), 'aria-pressed': hecho ? 'true' : 'false', 'aria-hidden': 'true' }),
       h('span', null, hab.name),
-      r > 1 ? h('span', { class: 'racha', 'aria-label': 'racha de ' + r + ' días' }, MT.ui.ico('flama'), String(r)) : null);
+      r > 1 ? h('span', { class: 'racha', 'aria-label': 'racha de ' + r + ' días' }, h('span', { class: 'flama', 'aria-hidden': 'true' }, '🔥'), String(r)) : null);
     b.addEventListener('click', function () { if (!hecho) MT.ui.chispas(b.firstChild); MT.ui.alternarHabito(iso, hab.id, hab.name, hecho); });
     return b;
   };
 
   function ir(n) { return function () { MT.ir(n); }; }
   function ver(n) { return h('button', { type: 'button', class: 'mini', onclick: ir(n) }, 'Ver todo'); }
-  function saludo() { var H = new Date().getHours(); return H < 12 ? 'Buenos días' : H < 20 ? 'Buenas tardes' : 'Buenas noches'; }
-  function html(s) { var x = document.createElement('span'); x.innerHTML = s; return x.firstChild; }
-  function fila2(izq, der) { return h('div', { class: 'noche-t' }, izq, der || null); }
 
   MT.registrar('hoy', { pintar: function (E) {
     var hoy = F.hoy(), plan = MT.store.config('plan') || {};
@@ -928,45 +920,40 @@
     var min = MT.sueno.horas(dia), meta = ((plan.targets && plan.targets.minSleepHours) || 7) * 60;
     var lib = MT.libros.listas(E.cola, E.libros).actual;
 
-    var rachaMax = (plan.habits || []).reduce(function (m, x) { return Math.max(m, MT.habitos.racha(plan, E.Dias, x.id, hoy)); }, 0);
+    var plan2 = plan, rachaMax = (plan2.habits || []).reduce(function (m, x) { return Math.max(m, MT.habitos.racha(plan2, E.Dias, x.id, hoy)); }, 0);
     var tareasHoy = E.Tareas.filter(function (t) { return t.fecha === hoy; }), tareasHechas = tareasHoy.filter(function (t) { return t.estado === 'entregada'; }).length;
-    var total = habs.length + tareasHoy.length, hechasDia = hechos + tareasHechas, pDia = total ? hechasDia / total : 0, pct = Math.round(pDia * 100), falta = total - hechasDia;
-    var animo = total && pDia === 1 ? 'celebra' : (min !== null && min < meta * 0.85) ? 'cansado' : pDia >= 0.5 ? 'feliz' : 'normal';
-    var detalle = !total ? 'Hoy no tienes pendientes' : hechos + ' de ' + habs.length + ' hábitos' + (tareasHoy.length ? ' y ' + tareasHechas + ' de ' + tareasHoy.length + ' tareas' : '');
-    var pg = r.pct;
+    var total = habs.length + tareasHoy.length, hechasDia = hechos + tareasHechas, pDia = total ? hechasDia / total : 0;
 
     return h('div', null,
-      MT.cabecera(saludo(), F.larga(hoy), h('div', { class: 'contadores' },
-        rachaMax > 1 ? h('span', { class: 'racha-chip', 'aria-label': 'Mejor racha: ' + rachaMax + ' días' }, MT.ui.ico('flama'), String(rachaMax)) : null,
-        h('button', { type: 'button', class: 'icono', 'aria-label': 'Ajustes', onclick: ir('ajustes') }, MT.ui.ico('ajustes')))),
-
-      h('section', { class: 'hero', 'data-c': 'hoy', 'aria-label': 'Avance del día' },
-        h('div', { class: 'anillo', role: 'img', 'aria-label': 'Avance del día ' + pct + '%' },
-          html('<svg viewBox="0 0 120 120" aria-hidden="true"><circle class="tr" cx="60" cy="60" r="52"/><circle class="ar" cx="60" cy="60" r="52" pathLength="100" style="stroke-dashoffset:' + (100 - pct) + '"/></svg>'),
-          h('b', null, String(hechasDia)), total ? h('small', null, 'de ' + total) : null),
-        h('div', { class: 'hero-t' }, h('strong', null, !total ? 'Día libre' : falta ? 'Te faltan ' + falta : 'Día completo'), h('span', null, detalle)),
-        html(MT.ID.mascota(animo))),
+      h('header', { class: 'cab' },
+        h('div', null, h('h1', { class: 'titulo' }, pDia === 1 && total ? '¡Día completo!' : F.larga(hoy)),
+          h('p', { class: 'sub' }, total ? 'Llevas ' + hechasDia + ' de ' + total : 'Hoy no tienes pendientes')),
+        h('div', { class: 'contadores' },
+          h('span', { style: 'color:#FF9600', 'aria-label': 'Mejor racha: ' + rachaMax + ' días' }, h('span', { class: 'flama', 'aria-hidden': 'true' }, '🔥'), String(rachaMax)),
+          h('button', { type: 'button', class: 'icono', 'aria-label': 'Ajustes', onclick: ir('ajustes') }, '⚙'))),
+      h('div', { class: 'barra', role: 'img', 'aria-label': 'Avance del día ' + Math.round(pDia * 100) + '%', style: 'margin:-4px 0 18px;--c:#FF9600' },
+        h('i', { style: 'width:' + Math.round(pDia * 100) + '%' })),
 
       h.bloque('Hábitos', h('span', { class: 'k' }, hechos + ' de ' + habs.length), habs.length ? habs.map(function (x) { return MT.ui.filaHabito(E, hoy, x); })
         : MT.ui.vacio('Hoy no tienes hábitos programados.'), { 'data-c': 'habitos' }),
 
       MT.ui.cuerpoHoy ? MT.ui.cuerpoHoy() : null,
       h.bloque('Tareas', ver('tareas'), tareas.length ? tareas.map(function (t) { return MT.ui.filaTarea(t, hoy); })
-        : MT.ui.vacio('Nada pendiente.'), { 'data-c': 'tareas' }),
+        : MT.ui.vacio('Nada pendiente. ¡Bien!'), { 'data-c': 'tareas' }),
 
       h.bloque(null, null, [
-        fila2(h('span', { class: 'k', style: 'color:var(--ct)' }, 'Te quedan'), ver('dinero')),
-        h('p', { class: 'cifra xl', 'data-cuenta': r.quedan }, MT.dinero.fmt(r.quedan)),
-        h('div', { class: 'barra' + (pg > 1 ? ' pasado' : pg >= 0.8 ? ' ambar' : ''), role: 'img', 'aria-label': 'Gastado ' + Math.round(pg * 100) + '% del presupuesto' },
-          h('i', { style: 'width:' + Math.min(100, Math.round(pg * 100)) + '%' })),
-        h('p', { class: 'sub' }, 'Gastaste ' + MT.dinero.fmt(r.gastado) + ' de ' + MT.dinero.fmt(r.planeado) + ' (' + Math.round(pg * 100) + '%)')
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'k', style: 'color:var(--ct)' }, 'TE QUEDAN'), ver('dinero')),
+        h('p', { class: 'cifra', 'data-cuenta': r.quedan }, MT.dinero.fmt(r.quedan)),
+        h('div', { class: 'barra' + (r.pct > 1 ? ' pasado' : ''), role: 'img', 'aria-label': 'Gastado ' + Math.round(r.pct * 100) + '% del presupuesto' },
+          h('i', { style: 'width:' + Math.min(100, Math.round(r.pct * 100)) + '%' })),
+        h('p', { class: 'sub' }, MT.dinero.fmt(r.gastado) + ' de ' + MT.dinero.fmt(r.planeado) + ' gastado')
       ], { 'data-c': 'dinero', class: 'bloque tinta' }),
 
       h.bloque(null, null, min !== null ? [
-        fila2(h('span', { class: 'k', style: 'color:var(--ct)' }, 'Anoche dormiste'), ver('sueno')),
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'k', style: 'color:var(--ct)' }, 'ANOCHE DORMISTE'), ver('sueno')),
         h('p', { class: 'cifra', 'data-cuenta': min, 'data-fmt': 'sueno' }, MT.sueno.fmt(min)),
-        h('p', { class: 'sub' }, min >= meta ? 'Llegaste a tu meta' : 'Te faltaron ' + MT.sueno.fmt(meta - min) + ' para tu meta')
-      ] : [h('span', { class: 'k', style: 'color:var(--ct)' }, 'Sueño'), MT.ui.vacio('Todavía no llega tu sueño de anoche.'),
+        h('p', { class: 'sub' }, min >= meta ? '¡Llegaste a tu meta!' : 'Te faltaron ' + MT.sueno.fmt(meta - min) + ' para tu meta')
+      ] : [h('span', { class: 'k', style: 'color:var(--ct)' }, 'SUEÑO'), MT.ui.vacio('Todavía no llega tu sueño de anoche.'),
         h('button', { type: 'button', class: 'btn pri', onclick: function () { MT.ui.registrarSueno(hoy); } }, 'Registrar')], { 'data-c': 'sueno', class: 'bloque tinta' }),
 
       h.bloque(null, null, lib ? MT.ui.tarjetaLibro(lib, true) : MT.ui.vacio('Tu plan de lectura está vacío.'), { 'data-c': 'libros', class: 'bloque tinta' }));
@@ -1367,8 +1354,8 @@
         h('button', { type: 'button', class: 'btn', onclick: function () { MT.ui.formMov('ingreso'); } }, '+ Ingreso')),
 
       h.bloque(null, null, [
-        h('p', { class: 'k', style: 'color:var(--ct)' }, 'Te quedan de tu presupuesto'),
-        h('p', { class: 'cifra xl', 'data-cuenta': r.quedan }, $(r.quedan)),
+        h('p', { class: 'k', style: 'color:var(--ct)' }, 'TE QUEDAN DE TU PRESUPUESTO'),
+        h('p', { class: 'cifra', 'data-cuenta': r.quedan }, $(r.quedan)),
         barra(r.pct, 'Gastado ' + Math.round(r.pct * 100) + '% del presupuesto'),
         h('p', { class: 'sub' }, $(r.gastado) + ' de ' + $(r.planeado) + ' gastado'),
         h('div', { style: 'margin-top:10px' }, [['Fijos', r.fijos], ['Variables', r.variables]].map(function (g) { return filaBarra(g[0], g[1].gastado, g[1].planeado); }))
@@ -1541,14 +1528,9 @@
     });
   }
 
-  MT.ui.portada = function (t, grande) {
-    var n = 0, i; for (i = 0; i < t.length; i++) n = (n * 31 + t.charCodeAt(i)) % 360;
-    return h('span', { class: 'portada' + (grande ? ' g' : ''), style: '--ph:' + n, 'aria-hidden': 'true' }, (t.replace(/^[^A-Za-zÁÉÍÓÚÑáéíóúñ0-9]+/, '')[0] || '?').toUpperCase());
-  };
   function fila(b, leido) {
     return h('div', { class: 'fila' + (leido ? ' hecha' : '') },
       h.check(leido, (leido ? 'Leído: ' : 'Terminé: ') + b.titulo, function () { MT.ui.marcarLibro(b, !leido); }, 'l:' + b.id),
-      MT.ui.portada(b.titulo),
       h('span', { class: 'txt' }, h('span', { class: 't' }, b.titulo),
         h('span', { class: 'm' }, [b.autor, leido && b.fin ? F.corta(b.fin) : null].filter(Boolean).join(' · '))),
       leido ? null : h('button', { type: 'button', class: 'mini-btn', onclick: function () { MT.ui.empezarLibro(b); }, 'aria-label': 'Empezar ' + b.titulo }, 'Empezar'));
@@ -1556,14 +1538,14 @@
   MT.ui.tarjetaLibro = function (b, conEnlace) {
     var leyendo = b.estado === 'leyendo';
     var desde = leyendo && b.inicio ? 'Desde el ' + F.corta(b.inicio) : null;
-    return h('div', { class: 'libro-ahora' }, MT.ui.portada(b.titulo, true), h('div', { class: 'libro-c' },
-      h('p', { class: 'k', style: 'color:var(--ct)' }, leyendo ? 'Leyendo ahora' : 'Sigue en tu plan'),
+    return h('div', { class: 'libro-ahora' },
+      h('p', { class: 'k', style: 'color:var(--ct)' }, leyendo ? 'LEYENDO AHORA' : 'SIGUE EN TU PLAN'),
       h('p', { class: 'libro-t' }, b.titulo),
       h('p', { class: 'sub' }, [b.autor, desde].filter(Boolean).join(' · ')),
       h('div', { class: 'acciones' },
         leyendo ? h('button', { type: 'button', class: 'btn pri', onclick: function () { MT.ui.terminarLibro(b); } }, 'Terminé')
           : h('button', { type: 'button', class: 'btn pri', onclick: function () { MT.ui.empezarLibro(b); } }, 'Empezar'),
-        conEnlace ? h('button', { type: 'button', class: 'btn', onclick: function () { MT.ir('libros'); } }, 'Ver plan') : null)));
+        conEnlace ? h('button', { type: 'button', class: 'btn', onclick: function () { MT.ir('libros'); } }, 'Ver plan') : null));
   };
 
   MT.registrar('cabina', { mod: 'cabina', pintar: function () { return h('div'); } });
@@ -1617,7 +1599,7 @@
     return h('div', null,
       MT.cabecera('Ajustes', null, h('button', { type: 'button', class: 'icono', 'aria-label': 'Volver a Hoy', onclick: function () { MT.ir('hoy'); } }, '←')),
       h.bloque('Tema', null, h('div', { class: 'seg', role: 'group', 'aria-label': 'Tema' },
-        [['sistema', 'Auto'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(function (o) {
+        [['sistema', 'Sistema'], ['claro', 'Claro'], ['oscuro', 'Oscuro']].map(function (o) {
           return h('button', { type: 'button', 'aria-pressed': t === o[0] ? 'true' : 'false', onclick: function () { ponerTema(o[0]); } }, o[1]);
         }))),
       h.bloque('Meta de sueño', null, [

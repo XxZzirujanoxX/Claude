@@ -22,15 +22,15 @@
     '.cx-rc .rm{font:800 12px var(--f);color:var(--muted)}',
     '.cx-rc[open] summary{border-bottom:2px solid var(--soft)}',
     '.cx-rc > :not(summary){margin-left:16px;margin-right:16px}',
-    '.cx-h3{margin:12px 16px 6px;font:900 12px var(--f);color:var(--muted);letter-spacing:.04em}',
+    '.cx-h3{margin:12px 16px 6px;font:900 12px var(--f);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}',
     '.cx-ul{margin:0 16px 8px;padding-left:20px;font:700 14px/1.45 var(--f)}',
     '.cx-tip{margin:4px 16px 14px}',
     '.cx-rc ol.cx-ul{margin-bottom:14px}',
     '.cx-hoy{border-color:var(--c);border-bottom-color:var(--cd)}',
-    '.cx-chip{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--c);color:var(--on);font:900 11px var(--f);letter-spacing:.04em;vertical-align:middle}',
+    '.cx-chip{display:inline-block;margin-left:8px;padding:1px 8px;border-radius:99px;background:var(--c);color:var(--on);font:900 11px var(--f);text-transform:uppercase;letter-spacing:.04em;vertical-align:middle}',
     '.cx-tw{overflow-x:auto;margin:0 0 8px}',
     '.cx-t{width:100%;border-collapse:collapse;font:700 13px/1.4 var(--f)}',
-    '.cx-t th{text-align:left;font:900 11px var(--f);color:var(--muted);padding:6px 8px;border-bottom:2px solid var(--line)}',
+    '.cx-t th{text-align:left;font:900 11px var(--f);text-transform:uppercase;color:var(--muted);padding:6px 8px;border-bottom:2px solid var(--line)}',
     '.cx-t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}',
     '.cx-btns{margin:10px 16px 14px}',
     '.cx-mrow{display:flex;gap:8px;align-items:center;margin:0 0 8px}',
@@ -48,7 +48,7 @@
     '.cx-srow .sn{color:var(--muted);font:800 13px var(--f)}',
     '.cx-srow .sl{display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap}',
     '.cx-srow .sv{display:flex;gap:6px;align-items:center;flex:0 0 auto}',
-    '.cx-srow .sv > span{font:900 11px var(--f);color:var(--muted);letter-spacing:.04em}',
+    '.cx-srow .sv > span{font:900 11px var(--f);color:var(--muted);text-transform:uppercase;letter-spacing:.04em}',
     '.cx-srow .sv .cx-in{width:84px;text-align:right}',
     '.cx-srow .sv .un{font:700 12px var(--f);color:var(--muted)}',
     '.cx-srow .sres{display:flex;flex-direction:column;flex:1 1 150px;min-width:0}',
@@ -94,7 +94,7 @@
     '.cx-hoyt{margin:2px 0 2px;font:900 22px/1.15 var(--f)}',
     '.cx-hl{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:2px solid var(--soft);font:800 15px/1.3 var(--f)}',
     '.cx-hl:first-of-type{border-top:0}',
-    '.cx-hl b{flex:0 0 84px;font:900 12px var(--f);color:var(--ct);letter-spacing:.04em}'
+    '.cx-hl b{flex:0 0 84px;font:900 12px var(--f);color:var(--ct);text-transform:uppercase;letter-spacing:.04em}'
   ].join('\n');
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
 
@@ -703,7 +703,7 @@
     var dow = F.dow(F.hoy()), i = dow - 1, rd = dow <= 5 ? RDAYS[i] : RDAYS[5], M = C.menu;
     function ver(sub) { return h('button', { type: 'button', class: 'mini', onclick: function () { C.sub = sub; MT.ir('cuerpo'); } }, 'Ver todo'); }
     var ejercicio = h.bloque(null, null, [
-      h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'k', style: 'color:var(--ct)' }, dow <= 5 ? 'Ejercicio de hoy' : 'Ejercicio opcional'), ver('rut')),
+      h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'k', style: 'color:var(--ct)' }, dow <= 5 ? 'EJERCICIO DE HOY' : 'EJERCICIO OPCIONAL'), ver('rut')),
       h('p', { class: 'cx-hoyt' }, rd.n),
       h('p', { class: 'sub' }, rd.min + ' min' + (rd.opt ? ' · el día que elijas' : ' · ' + rd.h)),
       h('div', { class: 'acciones' }, btn('Temporizador', 'pri', function () { empezarTemporizador(rd.id); }))
@@ -711,7 +711,7 @@
     var lineas = [['Desayuno', M.d[i], null], ['Cena', M.c[i], CENA_HR[i] ? (i >= 1 && i <= 3 ? 'recalentada ' : '') + CENA_HR[i] : null], ['Colación', M.k[i], null]]
       .filter(function (x) { return x[1]; });
     var comida = h.bloque(null, null, [
-      h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'k', style: 'color:var(--ct)' }, 'Comida de hoy'), ver('menu')),
+      h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('span', { class: 'k', style: 'color:var(--ct)' }, 'COMIDA DE HOY'), ver('menu')),
       lineas.length ? lineas.map(function (x) { return h('div', { class: 'cx-hl' }, h('b', null, x[0]), h('span', null, RBY[x[1]].n + (x[2] ? ' · ' + x[2] : ''))); })
         : [h('p', { class: 'vacio' }, 'Aún no armas el menú de la semana.'), h('div', { class: 'acciones' }, btn('Armar menú', 'pri', function () { C.sub = 'menu'; MT.ir('cuerpo'); }))]
     ], { 'data-c': 'cuerpo', class: 'bloque tinta' });
