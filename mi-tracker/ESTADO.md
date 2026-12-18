@@ -34,3 +34,9 @@ Evolución del original: Nunito, colores vivos por área, tarjetas con relieve, 
 - Dinero: variación % y categorías, resumen anual, totales exactos. Cuerpo: interruptor de vibración.
 - IBKR/widgets/hoja/claves: sin cambios. Pendiente (otra etapa): días de gracia de rachas, historial de ejercicio.
 - Pruebas: simuladas (emulador, base demo). Sin pruebas reales de Sheets/iOS.
+
+## 3.2 cierre
+- Cuerpo: del Menú se abre la receta de cada platillo; cada receta dice en qué días está en tu menú. Súper/tienda/restablecer auditados sin cambios.
+- IBKR: auditado con servidor simulado (lectura, ficha, planes, confirmación, borradores, duplicados, errores). Sin cambios de código.
+- Hallazgo sin implementar: `reviews` de la investigación se leen pero ninguna vista las muestra (mostrarlas sería función nueva).
+- Brightspace: fusión idempotente y sin duplicados (simulado).

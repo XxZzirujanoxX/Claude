@@ -108,6 +108,8 @@
     '.cx-hoyt{margin:2px 0 2px;font:900 22px/1.15 var(--f)}',
     '.cx-hl{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:2px solid var(--soft);font:800 15px/1.3 var(--f)}',
     '.cx-hl:first-of-type{border-top:0}',
+    '.cx-lnk{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--soft);text-decoration-thickness:2px;text-underline-offset:3px}',
+    '.cx-lnk:focus-visible{outline:3px solid var(--ct);outline-offset:2px;border-radius:4px}',
     '.cx-hl b{flex:0 0 84px;font:900 12px var(--f);color:var(--ct);text-transform:uppercase;letter-spacing:.04em}'
   ].join('\n');
   var st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
@@ -545,12 +547,22 @@
     ];
   }
 
+  function verReceta(id) {
+    C.rfil = RBY[id].t; C.ropen = id; go('rec');
+    setTimeout(function () { var o = document.querySelector('.cx-rc[open]'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'start' }); }, 60);
+  }
+  function diasEnMenu(id) {
+    var M = C.menu, out = [];
+    DAYS_FULL.forEach(function (dn, i) { if (M.d[i] === id || M.c[i] === id || M.k[i] === id) out.push(dn); });
+    return out;
+  }
   function viewRecetas() {
     var filtro = MT.ui.seg([['all', 'Todas'], ['des', 'Desayunos'], ['cen', 'Cenas'], ['col', 'Colaciones']], C.rfil, function (v) { C.rfil = v; }, 'Filtro');
     var cards = REC.filter(function (r) { return C.rfil === 'all' || r.t === C.rfil; }).map(function (r) {
       var det = h('details', { class: 'bloque cx-rc', open: C.ropen === r.id },
         h('summary', null, h('span', { class: 'rn' }, r.n),
           h('span', { class: 'rm' }, r.min + ' min' + (r.t === 'cen' ? (r.rh ? ' · se recalienta bien' : ' · mejor recién hecha') : r.t === 'col' ? ' · colación' : ''))),
+        h('p', { class: 'k cx-tip' }, (function () { var d = diasEnMenu(r.id); return d.length ? 'En tu menú: ' + d.join(', ') : 'No está en el menú de esta semana'; })()),
         h('h3', { class: 'cx-h3' }, 'Ingredientes (1 vez)'),
         h('ul', { class: 'cx-ul' }, r.ing.map(function (x) { return h('li', null, qtxt(x[1], ING[x[0]].u) + ' · ' + ING[x[0]].n); })),
         h('h3', { class: 'cx-h3' }, 'Cómo se hace'),
@@ -584,9 +596,9 @@
     var filas = DAYS_FULL.map(function (dn, i) {
       return h('div', { class: 'cx-hl', style: 'display:block' },
         h('b', { style: 'display:block;margin-bottom:4px' }, dn),
-        h('div', { class: 'cx-hl' }, h('b', null, 'Desayuno'), h('span', null, RBY[M.d[i]].n)),
-        h('div', { class: 'cx-hl' }, h('b', null, 'Cena'), h('span', null, RBY[M.c[i]].n + (CENA_HR[i] ? ' · ' + (i >= 1 && i <= 3 ? 'recalentada ' : '') + CENA_HR[i] : ''))),
-        h('div', { class: 'cx-hl' }, h('b', null, 'Colación'), h('span', null, RBY[M.k[i]].n)));
+        h('div', { class: 'cx-hl' }, h('b', null, 'Desayuno'), h('button', { type: 'button', class: 'cx-lnk', onclick: function () { verReceta(M.d[i]); } }, RBY[M.d[i]].n)),
+        h('div', { class: 'cx-hl' }, h('b', null, 'Cena'), h('span', null, h('button', { type: 'button', class: 'cx-lnk', onclick: function () { verReceta(M.c[i]); } }, RBY[M.c[i]].n), (CENA_HR[i] ? ' · ' + (i >= 1 && i <= 3 ? 'recalentada ' : '') + CENA_HR[i] : ''))),
+        h('div', { class: 'cx-hl' }, h('b', null, 'Colación'), h('button', { type: 'button', class: 'cx-lnk', onclick: function () { verReceta(M.k[i]); } }, RBY[M.k[i]].n)));
     });
     return [h.bloque('Menú de la semana', null, [
       h('p', { class: 'sub', style: 'margin:0 0 10px' }, 'Siempre es la semana sugerida. Toca Súper para ver qué comprar.'),
