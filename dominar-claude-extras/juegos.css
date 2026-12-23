@@ -1,0 +1,38 @@
+/* Animaciones y juegos de las lecciones */
+.anim .wd,.game{background:var(--surface);border:2px solid var(--line);border-bottom-width:4px;border-radius:18px;padding:16px;margin:18px 0}
+.game h3{margin:0 0 4px;font-size:18px}.game .sub{margin:0 0 12px;color:var(--muted)}
+.wd .hint{color:var(--muted);margin:6px 0}
+.an-h{font-weight:800;color:var(--ct);background:var(--cs);border-radius:12px;padding:10px 14px;margin-bottom:10px}
+.an-out{min-height:46px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:8px 2px;font-weight:700;white-space:pre}
+.an-out .tk{background:var(--c);color:var(--on);border-radius:10px;padding:4px 10px;border-bottom:3px solid var(--cd);animation:pop .3s var(--rebote)}
+.an-out .cur{width:3px;height:24px;background:var(--ct);animation:blink 1s steps(2) infinite}
+.an-sub{font-size:13px;font-weight:800;color:var(--muted);margin:6px 0}
+.cd{display:grid;grid-template-columns:96px 1fr 52px;gap:10px;align-items:center;margin:5px 0;font-weight:700;white-space:pre}
+.cd .bar{height:12px;background:var(--soft);border-radius:8px;overflow:hidden}.cd .bar i{display:block;height:100%;background:var(--line-d);border-radius:8px;transition:width .5s}
+.cd.win .bar i{background:var(--c)}.cd.win .ct{color:var(--ct)}.cd b{text-align:right;font-size:13px;color:var(--ink2)}
+.an-ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.an-flow{list-style:none;margin:0 0 12px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.an-flow li{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:14px;border:2px solid var(--line);background:var(--soft);font-weight:700;transition:all .3s}
+.an-flow li b{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--line-d);color:var(--surface);font-size:13px}
+.an-flow li.now{background:var(--cs);border-color:var(--c);color:var(--ct);transform:scale(1.05)}.an-flow li.now b{background:var(--c);color:var(--on)}
+.an-flow li.done{border-color:var(--c-habitos)}.an-flow li.done b{background:var(--c-habitos)}
+.an-desc{min-height:52px;padding:10px 14px;border-radius:12px;background:var(--cs);color:var(--ink)}
+.g-placed{margin:0 0 10px;padding-left:24px;display:grid;gap:6px;font-weight:700}.g-placed li{color:var(--t-habitos);animation:pop .3s var(--rebote)}
+.g-pool{display:flex;flex-wrap:wrap;gap:8px}
+.g-chip{font:inherit;font-weight:700;text-align:left;color:var(--ink);background:var(--surface);border:2px solid var(--line-d);border-bottom-width:4px;border-radius:14px;padding:10px 14px;cursor:pointer;min-height:44px}
+.g-chip:active{transform:translateY(2px);border-bottom-width:2px}.g-chip.sel{border-color:var(--c);background:var(--cs);color:var(--ct)}
+.g-chip.ok{border-color:var(--c-habitos);background:var(--s-habitos);color:var(--t-habitos);cursor:default}
+.g-cols{display:grid;grid-template-columns:1fr 1.6fr;gap:10px}.g-cols>div{display:grid;gap:8px;align-content:start}.g-chip.def{font-weight:600;font-size:14px}
+.g-msg{min-height:22px;margin:10px 0 0;color:var(--t-rojo);font-weight:700}
+.g-n{margin:0;color:var(--muted);font-weight:800;font-size:13px}.g-card{font-size:18px;font-weight:700;margin:8px 0 14px}
+.g-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g-big{font:inherit;font-weight:900;font-size:16px;border-radius:14px;padding:14px;border:2px solid;border-bottom-width:5px;cursor:pointer;color:#fff}
+.g-big.yes{background:var(--c-habitos);border-color:var(--d-habitos)}.g-big.no{background:var(--rojo);border-color:var(--d-rojo)}.g-big:active{transform:translateY(3px);border-bottom-width:2px}
+.g-fb{padding:10px 14px;border-radius:12px;margin:0 0 12px}.g-fb.good{background:var(--s-habitos);color:var(--t-habitos)}.g-fb.bad{background:var(--s-rojo);color:var(--t-rojo)}
+.g-fin{padding:12px 14px;border-radius:12px;background:var(--s-habitos);color:var(--t-habitos);margin:10px 0}
+.shake{animation:shake .35s}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes blink{50%{opacity:0}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (max-width:560px){.g-cols{grid-template-columns:1fr}.cd{grid-template-columns:78px 1fr 46px}}
+@media (prefers-reduced-motion:reduce){.an-out .tk,.g-placed li,.an-out .cur,.shake{animation:none}.an-flow li,.cd .bar i{transition:none}}
