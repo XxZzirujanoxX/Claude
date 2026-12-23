@@ -36,3 +36,8 @@
 @keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 @media (max-width:560px){.g-cols{grid-template-columns:1fr}.cd{grid-template-columns:78px 1fr 46px}}
 @media (prefers-reduced-motion:reduce){.an-out .tk,.g-placed li,.an-out .cur,.shake{animation:none}.an-flow li,.cd .bar i{transition:none}}
+.g-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.g-top h3{margin:0}
+.g-snd{font-size:16px;line-height:1;background:var(--soft);border:2px solid var(--line);border-radius:10px;padding:6px 8px;cursor:pointer}
+.g-prog{height:8px;background:var(--soft);border-radius:8px;overflow:hidden;margin:8px 0 12px}.g-prog i{display:block;height:100%;background:var(--c);border-radius:8px;transition:width .4s}
+.g-streak{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:999px;background:var(--s-tareas);color:var(--t-tareas);font-weight:900;font-size:12px;animation:pop .3s var(--rebote)}
+@media (prefers-reduced-motion:reduce){.g-prog i{transition:none}.g-streak{animation:none}}
