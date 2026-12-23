@@ -86,6 +86,14 @@
     var wr = function (t, x, y) { var w = strip(t).split(' '), ls = [], cur = ''; w.forEach(function (z) { if ((cur + ' ' + z).trim().length > 13 && cur) { ls.push(cur); cur = z; } else cur = (cur + ' ' + z).trim(); }); ls.push(cur); return ls.map(function (l, k) { return '<tspan x="' + x + '" dy="' + (k ? 17 : -(ls.length - 1) * 8.5) + '">' + E(l) + '</tspan>'; }).join(''); };
     seq(el, 4, function (i) { var s = ''; for (var k = 0; k < 3; k++) if (k <= i) s += '<circle cx="' + pos[k][0] + '" cy="' + pos[k][1] + '" r="95" class="tc' + k + (k === i ? ' new' : '') + '"/><text x="' + tx[k][0] + '" y="' + tx[k][1] + '" text-anchor="middle">' + wr(d[k], tx[k][0], tx[k][1]) + '</text>'; if (i >= 3) s += '<text x="190" y="152" text-anchor="middle" class="ct new">' + wr(d[3], 190, 152) + '</text>'; return '<svg class="an-tri" viewBox="0 0 380 330" role="img" aria-label="' + E(strip(d.join(', '))) + '">' + s + '</svg>'; }, function (i) { return i < 3 ? '<b>' + E(strip(d[i])) + '</b>' : 'Donde se cruzan: <b>' + E(strip(d[3])) + '</b>'; }, 1600); };
 
+
+  /* Tabla como fichas: tocas una fila y ves sus datos */
+  ANIM.tbl = function (el, d) {
+    var R = d.r, H = d.h, N = R.length;
+    seq(el, N, function (i) { return '<div class="an-chips">' + R.map(function (r, k) { return '<button type="button" class="hn' + (k === i ? ' on new' : '') + '" data-j="' + k + '">' + E(r[0]) + '</button>'; }).join('') + '</div>'; },
+      function (i) { return '<b>' + E(R[i][0]) + '</b><ul class="an-kv">' + R[i].slice(1).map(function (c, n) { return '<li><span>' + E(H[n + 1]) + '</span> ' + E(c) + '</li>'; }).join('') + '</ul>'; }, 2600);
+  };
+
   /* Juego: ordenar pasos tocándolos en orden */
   GAME.order = function (el, d) {
     var items = d.items, pool, next, errs, msg;
@@ -203,8 +211,34 @@
     }); });
   }
 
+    /* Vista visual de una lección: los diagramas y juegos van primero y el texto largo queda plegado */
+  function visual(bs, blk, esc) {
+    var out = [], txt = [];
+    var first = function (h) { var t = strip(h), m = t.match(/^.{20,260}?[.!?](\s|$)/); return m ? m[0].trim() : t.slice(0, 220); };
+    var flush = function () {
+      if (!txt.length) return;
+      var f = txt[0], lead = f[0] === 'p' ? f[1] : (f[1][0] || '');
+      out.push('<p class="vis-lead">' + esc(first(lead)) + '</p><details class="more"><summary>Leer el detalle</summary>' + txt.map(blk).join('') + '</details>');
+      txt = [];
+    };
+    bs.forEach(function (b, k) {
+      var t = b[0], nx = bs[k + 1];
+      if (t === 'p' || t === 'ul' || t === 'ol') { txt.push(b); return; }
+      flush();
+      if ((t === 'dg' || t === 'steps') && nx && nx[0] === 'anim') return; /* la animación ocupa el lugar del diagrama */
+      if (t === 'tbl' && b[2].length >= 3 && b[1].length >= 2) {
+        out.push('<figure class="dg anim"><div class="wd" data-an="' + esc(JSON.stringify(['tbl', { h: b[1].map(strip), r: b[2].map(function (r) { return r.map(strip); }) }])) + '"></div></figure><details class="more"><summary>Ver la tabla completa</summary>' + blk(b) + '</details>');
+        return;
+      }
+      out.push(blk(b));
+    });
+    flush();
+    return out.join('');
+  }
+
   W.DCW = {
     enrich: enrich,
+    visual: visual,
     init: function (o) {
       pay = (o && o.pay) || pay; confeti = (o && o.confetti) || confeti;
       document.querySelectorAll('[data-an]').forEach(function (el) { if (el.dataset.ok) return; el.dataset.ok = 1; try { var a = JSON.parse(el.dataset.an); if (ANIM[a[0]]) ANIM[a[0]](el, a[1]); } catch (e) {} });
