@@ -53,6 +53,39 @@
     draw();
   };
 
+
+  /* Motor común de las animaciones por pasos: Reproducir, Pausa, Siguiente, Reiniciar y toque directo en cada elemento */
+  function seq(el, N, view, desc, ms) {
+    var i = -1, tm = null;
+    var stop = function () { clearInterval(tm); tm = null; };
+    var tick = function () { if (!el.isConnected) { stop(); return; } if (i < N - 1) i++; if (i >= N - 1) stop(); draw(); };
+    function draw() {
+      el.innerHTML = '<div class="an-stage">' + view(i) + '</div><div class="an-desc" aria-live="polite">' + (i >= 0 ? desc(i) : '<span class="hint">Pulsa «Reproducir» o toca cualquier elemento.</span>') + '</div><div class="an-ctl">' + btn('play', tm ? 'Pausa' : i >= N - 1 ? 'Repetir' : i >= 0 ? 'Seguir' : 'Reproducir', 'pri') + btn('step', 'Siguiente') + btn('reset', 'Reiniciar', 'ghost') + '</div>';
+      on(el, 'play', function () { if (tm) stop(); else { if (i >= N - 1) i = -1; tick(); if (i < N - 1) tm = setInterval(tick, ms || 1700); } draw(); });
+      on(el, 'step', function () { stop(); if (i >= N - 1) i = -1; i++; draw(); });
+      on(el, 'reset', function () { stop(); i = -1; draw(); });
+      el.querySelectorAll('[data-j]').forEach(function (b) { b.onclick = function () { stop(); i = +b.dataset.j; draw(); }; });
+    }
+    draw();
+  }
+  var cls = function (k, i) { return (k <= i ? ' on' : ' off') + (k === i ? ' new' : ''); };
+  var PAL = ['var(--c-hoy)', 'var(--c-habitos)', 'var(--c-tareas)', 'var(--c-sueno)', 'var(--c-dinero)', 'var(--c-libros)', 'var(--c-cabina)'];
+  var dsc = function (t, x) { return '<b>' + E(strip(t)) + '.</b> ' + E(strip(x)); };
+
+  ANIM.scale = function (el, d) { var N = d.length; seq(el, N, function (i) { return '<div class="an-scale">' + d.map(function (s, k) { return '<button type="button" class="sc' + cls(k, i) + '" data-j="' + k + '"><span class="col"><i style="height:' + Math.round(22 + 78 * k / Math.max(1, N - 1)) + '%"></i></span><span class="lb">' + E(strip(s[0])) + '</span></button>'; }).join('') + '</div><div class="an-ax"><span>Menos</span><span>Más</span></div>'; }, function (i) { return dsc(d[i][0], d[i][1]); }, 1600); };
+  ANIM.layers = function (el, d) { var N = d.length; seq(el, N, function (i) { return '<div class="an-layers">' + d.map(function (s, k) { return '<button type="button" class="ly' + cls(k, i) + '" data-j="' + k + '" style="width:' + Math.round(100 - k * (30 / Math.max(1, N - 1))) + '%"><b>' + E(strip(s[0])) + '</b></button>'; }).join('') + '</div>'; }, function (i) { return dsc(d[i][0], d[i][1]); }); };
+  ANIM.hub = function (el, d) { var n = d.n, N = n.length; seq(el, N, function (i) { return '<div class="an-hubc' + (i >= 0 ? ' pulse' : '') + '">' + E(strip(d.c)) + '</div><div class="an-hubn">' + n.map(function (s, k) { return '<button type="button" class="hn' + cls(k, i) + '" data-j="' + k + '">' + E(strip(s[0])) + '</button>'; }).join('') + '</div>'; }, function (i) { return dsc(n[i][0], n[i][1]); }); };
+  ANIM.tree = function (el, d) { var b = d.b, N = b.length; seq(el, N, function (i) { return '<div class="an-q">' + E(strip(d.q)) + '</div>' + b.map(function (x, k) { return '<div class="trw' + (k === i ? ' now new' : k < i ? ' seen' : '') + '"><button type="button" class="tc" data-j="' + k + '">' + E(strip(x[0])) + '</button><span class="arr">→</span><div class="tres">' + (k <= i ? E(strip(x[1])) : '…') + '</div></div>'; }).join(''); }, function (i) { return dsc(b[i][0], b[i][1]); }); };
+  ANIM.window = function (el, d) { var N = d.length; seq(el, N, function (i) { return '<div class="an-win">' + d.map(function (s, k) { return k <= i ? '<i class="' + (k === i ? 'new' : '') + '" style="flex:' + s[1] + ';background:' + PAL[k % PAL.length] + '"></i>' : ''; }).join('') + '</div><div class="an-leg">' + d.map(function (s, k) { return '<button type="button" class="lg' + cls(k, i) + '" data-j="' + k + '"><i style="background:' + PAL[k % PAL.length] + '"></i>' + E(strip(s[0])) + ' <em>' + s[1] + ' %</em></button>'; }).join('') + '</div>'; }, function (i) { return '<b>' + E(strip(d[i][0])) + '.</b> Ocupa el ' + d[i][1] + ' % del total.'; }, 1500); };
+  ANIM.bars = function (el, d) { var N = d.length, mx = Math.max.apply(null, d.map(function (r) { return r[1]; })); seq(el, N, function (i) { return '<div class="an-bars">' + d.map(function (r, k) { return '<button type="button" class="br2' + cls(k, i) + '" data-j="' + k + '"><span class="bl">' + E(strip(r[0])) + '</span><span class="bt"><i style="width:' + (k <= i ? Math.max(2, 100 * r[1] / mx) : 0) + '%"></i></span><span class="bv">' + E(strip(r[2])) + '</span></button>'; }).join('') + '</div>'; }, function (i) { return '<b>' + E(strip(d[i][0])) + ':</b> ' + E(strip(d[i][2])); }, 1500); };
+  ANIM.nest = function (el, d) { var N = d.length; seq(el, N, function (i) { var h = i < 0 ? '<p class="hint">Aquí irán apareciendo las capas.</p>' : ''; for (var k = Math.min(i, N - 1); k >= 0; k--) h = '<div class="ne n' + (k % 4) + (k === i ? ' new' : '') + '"><b>' + E(strip(d[k][0])) + '</b>' + h + '</div>'; return h; }, function (i) { return dsc(d[i][0], d[i][1]); }); };
+  ANIM.compare = function (el, d) { var L = [], r, c; for (r = 0; r < Math.max(d[0][1].length, d[1][1].length); r++) for (c = 0; c < 2; c++) if (d[c][1][r] !== undefined) L.push([c, r, d[c][1][r]]); var N = L.length;
+    seq(el, N, function (i) { return '<div class="an-cmp">' + d.map(function (col, c) { return '<div class="cl c' + c + '"><h4>' + E(strip(col[0])) + '</h4>' + L.map(function (x, k) { return x[0] === c && k <= i ? '<p class="' + (k === i ? 'new' : '') + '">' + E(strip(x[2])) + '</p>' : ''; }).join('') + '</div>'; }).join('') + '</div>'; }, function (i) { return '<b>' + E(strip(d[L[i][0]][0])) + ':</b> ' + E(strip(L[i][2])); }, 1500); };
+  ANIM.triad = function (el, d) {
+    var pos = [[135, 120], [245, 120], [190, 210]], tx = [[100, 100], [280, 100], [190, 262]];
+    var wr = function (t, x, y) { var w = strip(t).split(' '), ls = [], cur = ''; w.forEach(function (z) { if ((cur + ' ' + z).trim().length > 13 && cur) { ls.push(cur); cur = z; } else cur = (cur + ' ' + z).trim(); }); ls.push(cur); return ls.map(function (l, k) { return '<tspan x="' + x + '" dy="' + (k ? 17 : -(ls.length - 1) * 8.5) + '">' + E(l) + '</tspan>'; }).join(''); };
+    seq(el, 4, function (i) { var s = ''; for (var k = 0; k < 3; k++) if (k <= i) s += '<circle cx="' + pos[k][0] + '" cy="' + pos[k][1] + '" r="95" class="tc' + k + (k === i ? ' new' : '') + '"/><text x="' + tx[k][0] + '" y="' + tx[k][1] + '" text-anchor="middle">' + wr(d[k], tx[k][0], tx[k][1]) + '</text>'; if (i >= 3) s += '<text x="190" y="152" text-anchor="middle" class="ct new">' + wr(d[3], 190, 152) + '</text>'; return '<svg class="an-tri" viewBox="0 0 380 330" role="img" aria-label="' + E(strip(d.join(', '))) + '">' + s + '</svg>'; }, function (i) { return i < 3 ? '<b>' + E(strip(d[i])) + '</b>' : 'Donde se cruzan: <b>' + E(strip(d[3])) + '</b>'; }, 1600); };
+
   /* Juego: ordenar pasos tocándolos en orden */
   GAME.order = function (el, d) {
     var items = d.items, pool, next, errs, msg;
@@ -116,6 +149,25 @@
     start();
   };
 
+
+  /* Juego: tarjetas para repasar términos (¿lo sabías?) */
+  GAME.flash = function (el, d) {
+    var Q, shown, known, total;
+    function start() { Q = shuf(d.cards); total = Q.length; known = 0; shown = false; draw(); }
+    function draw() {
+      var head = '<div class="g-top"><h3>' + E(d.t) + '</h3>' + snd() + '</div>';
+      if (!Q.length) { el.innerHTML = head + '<div class="g-fin"><b>¡Repaso completo!</b> Dominaste las ' + total + ' tarjetas.</div>' + btn('again', 'Repetir', 'ghost'); bindSnd(el); on(el, 'again', start); return; }
+      var c = Q[0];
+      el.innerHTML = head + '<div class="g-prog"><i style="width:' + Math.round(100 * known / total) + '%"></i></div><button type="button" class="g-flash' + (shown ? ' back' : '') + '" data-a="flip"><small>' + (shown ? 'Significa' : 'Concepto · toca para voltear') + '</small><span>' + E(shown ? c[1] : c[0]) + '</span></button>'
+        + (shown ? '<div class="g-two"><button type="button" class="g-big yes" data-a="yes">Ya lo sé</button><button type="button" class="g-big no" data-a="no">Repetir luego</button></div>' : '');
+      bindSnd(el);
+      on(el, 'flip', function () { shown = !shown; draw(); });
+      on(el, 'yes', function () { Q.shift(); known++; shown = false; beep(true); if (!Q.length) win(el, d); draw(); });
+      on(el, 'no', function () { Q.push(Q.shift()); shown = false; beep(false); draw(); });
+    }
+    start();
+  };
+
   /* Genera animaciones y juegos para todas las lecciones a partir de sus propios diagramas, pasos y términos */
   var uniq = function (ps) { var a = {}, b = {}; return ps.filter(function (p) { if (a[p[0]] || b[p[1]]) return false; a[p[0]] = b[p[1]] = 1; return true; }); };
   function enrich(M) {
@@ -128,13 +180,17 @@
           var kind = b[1], d = b[2];
           if (kind === 'flow' && d.length >= 3 && !hasA(k)) anims.push([k + 1, ['anim', 'flow', { steps: d.map(function (s) { return [strip(s[0]), strip(s[1])]; }) }, 'Es el mismo diagrama, pero en movimiento: pulsa Reproducir.']]);
           else if (kind === 'cycle' && d.n && d.n.length >= 3 && !hasA(k)) anims.push([k + 1, ['anim', 'flow', { steps: d.n.map(function (s, n) { return [strip(s), n === d.n.length - 1 ? 'Y el ciclo vuelve a empezar.' : 'Paso ' + (n + 1) + ' de ' + d.n.length + ' del ciclo «' + strip(d.c) + '».']; }) }, 'El ciclo en movimiento.']]);
-          else if (kind === 'compare' && d.length === 2 && !hasG('sort')) {
+          if (!hasA(k) && ((kind === 'scale' && d.length >= 3) || (kind === 'layers' && d.length >= 3) || (kind === 'window' && d.length >= 2) || (kind === 'bars' && d.length >= 3) || (kind === 'nest' && d.length >= 3) || (kind === 'triad' && d.length === 4) || (kind === 'hub' && d.n && d.n.length >= 3) || (kind === 'tree' && d.b && d.b.length >= 2) || (kind === 'compare' && d.length === 2))) anims.push([k + 1, ['anim', kind, d, 'Pulsa Reproducir o toca cualquier elemento para verlo en movimiento.']]);
+          if (kind === 'compare' && d.length === 2 && !hasG('sort')) {
             var it = []; d.forEach(function (c, n) { c[1].forEach(function (x) { it.push([strip(x), n]); }); });
             if (it.length >= 4) games.push([3, k + 1, ['game', 'sort', { t: 'Clasifica: ¿a cuál pertenece?', a: strip(d[0][0]), b: strip(d[1][0]), items: shuf(it).slice(0, 8) }]]);
           } else if (kind === 'tree' && d.b && d.b.length >= 3 && !hasG('match')) games.push([2, k + 1, ['game', 'match', { t: strip(d.q), pairs: uniq(d.b.map(function (x) { return [strip(x[0]), strip(x[1])]; })).slice(0, 5) }]]);
           else if (kind === 'hub' && d.n && d.n.length >= 3 && !hasG('match')) games.push([2, k + 1, ['game', 'match', { t: 'Une cada pieza de «' + strip(d.c) + '» con su función', pairs: uniq(d.n.map(function (x) { return [strip(x[0]), strip(x[1])]; })).slice(0, 5) }]]);
           else if (kind === 'scale' && d.length >= 3 && !hasG('order')) games.push([1, k + 1, ['game', 'order', { t: 'Ordénalos de menos a más, como en el diagrama', items: d.map(function (x) { return strip(x[0]); }) }]]);
-        } else if (b[0] === 'steps' && b[1].length >= 3 && !hasG('order')) games.push([4, k + 1, ['game', 'order', { t: 'Ordena los pasos', items: b[1].map(function (x) { return strip(x[0]); }) }]]);
+        } else if (b[0] === 'steps' && b[1].length >= 3) {
+          if (!hasA(k)) anims.push([k + 1, ['anim', 'flow', { steps: b[1].map(function (x) { return [strip(x[0]), strip(x[1])]; }) }, 'Los pasos, uno tras otro.']]);
+          if (!hasG('order')) games.push([4, k + 1, ['game', 'order', { t: 'Ordena los pasos', items: b[1].map(function (x) { return strip(x[0]); }) }]]);
+        }
       });
       games.sort(function (a, b) { return b[0] - a[0]; });
       var seen = {}; games = games.filter(function (g) { var kd = g[2][1]; if (seen[kd]) return false; seen[kd] = 1; return true; }).slice(0, 2);
@@ -142,7 +198,7 @@
       var tm = (l.terms || []).filter(function (t) { return t[0] && t[1]; });
       var end = l.b.length; for (var q = l.b.length - 1; q >= 0; q--) if (l.b[q][0] === 'ex') { end = q; break; }
       if (tm.length >= 2 && !hasG('match') && !games.some(function (g) { return g[2][1] === 'match'; })) ins.push([end, ['game', 'match', { t: 'Une cada concepto con su significado', pairs: uniq(tm.map(function (t) { return [strip(t[0]), strip(t[1])]; })).slice(0, 5) }]]);
-      for (var z = ins.length - 1; z >= 0; z--) { /* de atrás hacia delante para no mover los índices */ }
+      if (tm.length >= 2 && !hasG('flash')) ins.push([end, ['game', 'flash', { t: 'Tarjetas de repaso', cards: uniq(tm.map(function (t) { return [strip(t[0]), strip(t[1])]; })).slice(0, 8) }]]);
       ins.map(function (x, n) { return [x[0], n, x[1]]; }).sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; }).forEach(function (x) { l.b.splice(x[0], 0, x[2]); });
     }); });
   }
