@@ -211,28 +211,28 @@
     }); });
   }
 
-    /* Vista visual de una lección: los diagramas y juegos van primero y el texto largo queda plegado */
+    /* Vista visual de una lección: todo el texto sigue ahí, pero ordenado en tarjetas con la idea principal destacada */
+  var open_ = function (h) { return (h.match(/<[a-z][^>]*>/gi) || []).filter(function (t) { return !/^<(br|img|hr)/i.test(t); }).length; };
+  var close_ = function (h) { return (h.match(/<\/[a-z]+>/gi) || []).length; };
+  function sents(h) {
+    var parts = String(h).replace(/([.!?])\s+(?=[A-ZÁÉÍÓÚÑ¿¡«<])/g, '$1\u0001').split('\u0001'), out = [], acc = '';
+    parts.forEach(function (p) { acc = acc ? acc + ' ' + p : p; if (open_(acc) === close_(acc)) { out.push(acc); acc = ''; } });
+    if (acc) out.push(acc);
+    return out;
+  }
   function visual(bs, blk, esc) {
-    var out = [], txt = [];
-    var first = function (h) { var t = strip(h), m = t.match(/^.{20,260}?[.!?](\s|$)/); return m ? m[0].trim() : t.slice(0, 220); };
-    var flush = function () {
-      if (!txt.length) return;
-      var f = txt[0], lead = f[0] === 'p' ? f[1] : (f[1][0] || '');
-      out.push('<p class="vis-lead">' + esc(first(lead)) + '</p><details class="more"><summary>Leer el detalle</summary>' + txt.map(blk).join('') + '</details>');
-      txt = [];
-    };
-    bs.forEach(function (b, k) {
-      var t = b[0], nx = bs[k + 1];
-      if (t === 'p' || t === 'ul' || t === 'ol') { txt.push(b); return; }
-      flush();
-      if ((t === 'dg' || t === 'steps') && nx && nx[0] === 'anim') return; /* la animación ocupa el lugar del diagrama */
-      if (t === 'tbl' && b[2].length >= 3 && b[1].length >= 2) {
-        out.push('<figure class="dg anim"><div class="wd" data-an="' + esc(JSON.stringify(['tbl', { h: b[1].map(strip), r: b[2].map(function (r) { return r.map(strip); }) }])) + '"></div></figure><details class="more"><summary>Ver la tabla completa</summary>' + blk(b) + '</details>');
-        return;
-      }
-      out.push(blk(b));
+    var out = [];
+    bs.forEach(function (b) {
+      var t = b[0];
+      if (t === 'p') {
+        var S = sents(b[1]);
+        out.push('<div class="vp"><p class="vp-lead">' + S[0] + '</p>' + (S.length > 1 ? '<ul class="vp-list">' + S.slice(1).map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>' : '') + '</div>');
+      } else if (t === 'ul' || t === 'ol') {
+        out.push('<div class="vp-grid">' + b[1].map(function (x, n) { return '<div class="vp-item"><i>' + (t === 'ol' ? n + 1 : '') + '</i><div>' + x + '</div></div>'; }).join('') + '</div>');
+      } else if (t === 'tbl' && b[2].length >= 3 && b[1].length >= 2) {
+        out.push('<figure class="dg anim"><div class="wd" data-an="' + esc(JSON.stringify(['tbl', { h: b[1].map(strip), r: b[2].map(function (r) { return r.map(strip); }) }])) + '"></div><figcaption>Toca una ficha para explorarla. La tabla completa está justo debajo.</figcaption></figure>' + blk(b));
+      } else out.push(blk(b));
     });
-    flush();
     return out.join('');
   }
 
